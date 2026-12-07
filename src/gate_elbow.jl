@@ -13,7 +13,7 @@ Return which sides of each SM parameter's confidence interval (CI) are open, as
 side; `true` means open, `false` bounded.
 
 A side is open when the profile does not cross the CI threshold on that side within the
-profile range, which SmoreBase reports as a `nothing` bound (`ProfileCurve.ci_lower`,
+profile range, which SmoreBase.jl reports as a `nothing` bound (`ProfileCurve.ci_lower`,
 `ProfileCurve.ci_upper`). The second form takes the bounds directly, one entry per SM
 parameter in each of `lower` and `upper`; `nothing` and `missing` both count as open. It
 throws a `DimensionMismatch` if the two differ in length.

@@ -11,7 +11,7 @@ accept the ones that pass the gate and score above `min_score`.
 Two sets of SM-parameter profiles are compared.
 
 1. **CM side, passed in.** `uq_results[i]` is the profile-likelihood result of the SM fitted
-   to the CM output at CM parameter set `i` (from SmoreBase's `quantifyUncertainty`). These
+   to the CM output at CM parameter set `i` (from SmoreBase.jl's `quantifyUncertainty`). These
    are used as they are.
 2. **Data side, computed here.** The SM is fitted to `data` and profiled, with
    `profile_options`.
@@ -29,7 +29,7 @@ Each CM parameter set then gets a score in `[0, 1]` from the `bridge`, a pass or
 - `uq_results::Vector{<:ProfileLikelihoodResult}`: one result per CM parameter set.
 - `cm_sample::AbstractCMSample`: the CM parameter sets; row `i` of `cm_sample.params` belongs
   to `uq_results[i]`. A matrix `cm_params`, `[n_cm_param_sets × n_cm_params]`, is wrapped
-  with SmoreBase's `CMSample(cm_params; names = cm_names)`, which gives a `GridCMSample` when
+  with SmoreBase.jl's `CMSample(cm_params; names = cm_names)`, which gives a `GridCMSample` when
   the rows form a regular grid and a `ScatteredCMSample` otherwise.
 
 # Keyword arguments
@@ -71,7 +71,7 @@ Each CM parameter set then gets a score in `[0, 1]` from the `bridge`, a pass or
 - `interp::AbstractCIInterpolator = LinearCIInterp()`: how the CI bounds are interpolated
   between CM parameter sets for interior queries ([`posteriorScore`](@ref),
   [`inPosterior`](@ref)). Used when `cm_sample` is a `GridCMSample`, for which
-  `LinearCIInterp()` is the one method SmoreBase implements; for any other layout no
+  `LinearCIInterp()` is the one method SmoreBase.jl implements; for any other layout no
   interpolant is built and `interp` is only stored.
 
 # Returns

@@ -10,7 +10,7 @@ SmoreFit.jl finds the complex model (CM) parameter sets that are consistent with
     [`buildPosterior`](@ref) takes the SM, the data, and the SM-parameter profiles of every CM parameter set, and returns the posterior on CM parameters: a score for each CM parameter set and the set of accepted ones.
 
 !!! tierfull
-    SmoreFit.jl is the step of the Smore pipeline where data enter: **CM output and data → fit the SM (SmoreBase.jl) → profile the SM parameters (SmoreBase.jl) → posterior on CM parameters (SmoreFit.jl) or sensitivity (SmoreGSA.jl)**.
+    SmoreFit.jl is the step of the Smore.jl pipeline where data enter: **CM output and data → fit the SM (SmoreBase.jl) → profile the SM parameters (SmoreBase.jl) → posterior on CM parameters (SmoreFit.jl) or sensitivity (SmoreGSA.jl)**.
 
     The CM is typically slow, for example an agent-based model, so it is run only at a chosen set of CM parameter sets. SmoreBase.jl fits a fast SM to the CM output at each of them and profiles the SM parameters, which gives a confidence region in SM-parameter space per CM parameter set. SmoreFit.jl fits and profiles the same SM against the data, which gives one more region in the same space, and scores each CM parameter set by how well its region agrees with the data's. The CM itself is not run again.
 

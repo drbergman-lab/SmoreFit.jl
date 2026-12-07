@@ -79,7 +79,7 @@ range, and bounded if it lies strictly inside.
 
 The **profile range** of an SM parameter is the range its profile covers:
 - normally, the SM prior range;
-- if the profiles were run with `ProfileLikelihood(bounds = ...)`, that range instead. SmoreBase
+- if the profiles were run with `ProfileLikelihood(bounds = ...)`, that range instead. SmoreBase.jl
   needs `bounds` when the prior is unbounded (for example a Normal), because a profile needs a
   finite range; `bounds` can also narrow a finite prior range.
 
