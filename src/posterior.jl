@@ -1,99 +1,137 @@
 """
-    buildPosterior(problem::SMFitProblem, uq_results, cm_sample; kwargs...) -> CMPosteriorResult
+    buildPosterior(sm, data, uq_results, cm_sample; loss = GaussianNLL(), kwargs...) -> CMPosteriorResult
+    buildPosterior(sm, data, uq_results, cm_params::AbstractMatrix; loss = GaussianNLL(), kwargs...)
+    buildPosterior(problem::SMFitProblem, uq_results, cm_sample; kwargs...)
     buildPosterior(problem::SMFitProblem, uq_results, cm_params::AbstractMatrix; kwargs...)
-    buildPosterior(sm, data, uq_results, cm_sample; loss=GaussianNLL(), kwargs...)
-    buildPosterior(sm, data, uq_results, cm_params::AbstractMatrix; loss=GaussianNLL(), kwargs...)
 
-Infer which CM parameter sets are consistent with real-world data, given the surrogate model
-and its per-cm_param_set profile likelihood UQ from SmoreBase.
+Build the posterior on complex model (CM) parameters: score every CM parameter set by how well
+the confidence region of its surrogate model (SM) parameters agrees with the data's, and
+accept the ones that pass the gate and score above `min_score`.
 
-Two streams of profile information are combined:
+Two sets of SM-parameter profiles are compared.
 
-1. **CM-side, already done** — `uq_results[i]` is the SM's profile likelihood against the CM
-   cm_param_set at row `i` of `cm_sample.params`. These were produced upstream (e.g. by
-   SmoreBase's `quantifyUncertainty` over all the CM param_sets) and are passed in unchanged.
-2. **Data-side, computed here** — the SM is fit and then profiled against the real
-   observations. The ingredients for *that* fit-and-profile step are what `problem` (or the
-   `(sm, data, loss)` triple, with `sm_prior` taken from `uq_results[1].fit_result.prior`)
-   describe — **not** anything about the CM param_sets, which are fully captured by `uq_results`.
+1. **CM side, passed in.** `uq_results[i]` is the profile-likelihood result of the SM fitted
+   to the CM output at CM parameter set `i` (from SmoreBase's `quantifyUncertainty`). These
+   are used as they are.
+2. **Data side, computed here.** The SM is fitted to `data` and profiled, with
+   `profile_options`.
 
-Each cm_param_set is then scored by how well its SM-parameter confidence region (from
-`uq_results[i]`) overlaps the data's SM-parameter confidence region (from the data profile),
-via the chosen `bridge`. Consistent cm_param_sets form the posterior over CM parameter space.
+Each CM parameter set then gets a score in `[0, 1]` from the `bridge`, a pass or fail from the
+`gate`, and is accepted if it passes and its score is greater than `min_score`.
 
-The CM-side profiles and CM parameters are **row-aligned**: `uq_results[i]` ↔
-`cm_sample.params[i, :]` (mirroring SmoreGSA's `runSensitivity`). A raw matrix is accepted and
-wrapped with `CMSample` (from SmoreBase: grid if possible, else scattered).
+# Arguments
+- `sm::AbstractSurrogateModel`: the SM that `uq_results` was computed with.
+- `data::AbstractCMData`: the data, in the same kind of container as CM output (for example a
+  `CMData`), holding exactly one CM parameter set: `n_cm_param_sets(data) == 1`.
+- `problem::SMFitProblem`: in place of `sm` and `data`, a problem that bundles the SM, the
+  data, the SM prior and the loss. The `(sm, data, ...)` methods build
+  `SMFitProblem(sm, data, uq_results[1].fit_result.prior; loss = loss)` and call this form.
+- `uq_results::Vector{<:ProfileLikelihoodResult}`: one result per CM parameter set.
+- `cm_sample::AbstractCMSample`: the CM parameter sets; row `i` of `cm_sample.params` belongs
+  to `uq_results[i]`. A matrix `cm_params`, `[n_cm_param_sets × n_cm_params]`, is wrapped
+  with SmoreBase's `CMSample(cm_params; names = cm_names)`, which gives a `GridCMSample` when
+  the rows form a regular grid and a `ScatteredCMSample` otherwise.
 
-# Arguments — describing how to fit/profile the SM against the *real data*
-- `problem::SMFitProblem` — bundles `sm`, the real `data` (single param-set), the SM prior,
-  and the loss to use when fitting and profiling the SM against that data
-- *or* `sm::AbstractSurrogateModel` + `data::AbstractCMData` — equivalent to passing a problem
-  built internally as `SMFitProblem(sm, data, uq_results[1].fit_result.prior; loss = loss)`
-
-# Arguments — describing the CM param_sets already profiled upstream
-- `uq_results::Vector{<:ProfileLikelihoodResult}` — one profile likelihood result per CM
-  param_set, computed upstream against that param_set's CM-generated data
-- `cm_sample::AbstractCMSample` (or `cm_params::AbstractMatrix`) — CM parameter locations,
-  row-aligned with `uq_results`
-
-# Keyword Arguments
-- `cm_names::Vector{String}` — CM parameter names, for labeling the posterior; defaults to
-  `cm_sample.names` (from SmoreBase's `GridCMSample`/`ScatteredCMSample`), or to `CMSample`'s
-  auto-generated `"cm_1", ...` when a raw `cm_params` matrix is supplied without names attached
-- `bridge::Symbol = :box_overlap` — overlap test: `:box_overlap` (box-vs-box overlap volume,
-  scored per `box_score`), `:data_trace_in_box` (data profile trace points inside the CM box),
-  or `:symmetric_trace`
-- `box_score::Symbol = :jaccard` — how `:box_overlap` scores the overlap of the CM box and the
-  data box (ignored by the trace bridges):
-  - `:jaccard` — overlap volume ÷ volume of the union of the two boxes (the Jaccard index).
-    Symmetric, and 1 only for identical boxes, so a wide CM box (e.g. an open CI stretched to
-    the edge of the prior range) is penalized for its width.
-  - `:data_normalized` — overlap volume ÷ data-box volume (the default before v0.6). Not
-    symmetric: a CM box that contains the data box scores 1.0 however large it is.
-  Any other value throws `ArgumentError`.
-- `profile_options::ProfileLikelihood = ProfileLikelihood()` — settings for the **data**
-  profile (the CM-side profiles in `uq_results` are already final and not recomputed);
-  recorded as `post.data_profiles.method`
-- `p0 = nothing` — initial guess for the **data** fit (`[1 × n_sm_params]`); defaults to the
-  column-mean of the CM param_sets' SM fits
-- `loss::AbstractLoss = GaussianNLL()` — loss for the **data** fit, *only on the
-  `(sm, data, …)` forms*; the problem form uses `problem.loss`
-- `gate::AbstractGate = NullGate()` — the posterior's gate, chosen here once and stored as
-  `post.gate`. A cm_param_set that fails it counts as score 0 and is never accepted;
-  [`IdentifiabilityMatchGate`](@ref) fails every cm_param_set whose CI shape (bounded or open,
-  per SM parameter and side) differs from the data's. `post.scores` keeps the bridge's
-  scores and `post.gate_pass` records who passes; interior queries apply the same gate
-- `min_score::Union{Real,Symbol} = 0.0` — a cm_param_set is accepted iff it passes the gate
-  and its score exceeds this; also the default threshold for [`inPosterior`](@ref) interior
-  queries. `:elbow` sets it to τ_elbow, the [`elbowThreshold`](@ref) of the scores that pass
-  the gate; the value used is stored as `post.min_score`. Any other symbol throws
-  `ArgumentError`
-- `interp::AbstractCIInterpolator = LinearCIInterp()` — how the per-cm_param_set SM-parameter CI
-  bounds are interpolated across the CM grid for interior queries; only consulted when
-  `cm_sample isa GridCMSample` (interior queries are not built for scattered layouts);
-  stored as `post.interp` for every layout
+# Keyword arguments
+- `cm_names`: the CM parameter names, a `Vector{String}` with one entry per CM parameter.
+  Default: `cm_sample.names`. For the matrix methods the default is `nothing`, which gives
+  `"cm_1"`, `"cm_2"`, ... .
+- `bridge::Symbol = :box_overlap`: how the two confidence regions are compared.
+  - `:box_overlap`: overlap of the two boxes, scored as `box_score` says. A box is the
+    product of the SM parameters' confidence intervals (CIs), with an open side replaced by
+    the edge of the profile range (see [`IdentifiabilityMatchGate`](@ref)).
+  - `:data_trace_in_box`: the fraction of the data's trace points that lie inside the CM
+    parameter set's box. A trace is the set of points, pooled over the SM parameters'
+    profiles, whose profile log-likelihood is at or above the CI threshold; each point is a
+    full SM-parameter vector.
+  - `:symmetric_trace`: the larger of that fraction and the fraction of the CM parameter
+    set's trace points that lie inside the data's box.
+- `box_score::Symbol = :jaccard`: the score of `:box_overlap`; the trace bridges ignore it.
+  - `:jaccard`: overlap volume ÷ volume of the union of the two boxes. Symmetric in the two
+    boxes, and 1 only for identical boxes, so a CM box much wider than the data box (for
+    example one with an open CI side) scores low even when it contains the data box.
+  - `:data_normalized`: overlap volume ÷ data-box volume. A CM box that contains the data
+    box scores 1 however wide it is.
+- `profile_options::ProfileLikelihood = ProfileLikelihood()`: the settings of the data-side
+  profile. The settings of `uq_results` are not copied: to compare regions built the same
+  way, pass the `confidence_level` and `bounds` that `uq_results` was computed with.
+- `p0 = nothing`: starting values for the data fit, a vector of `n_sm_params` values or a
+  `1 × n_sm_params` matrix. Default: the mean, over the CM parameter sets, of their best-fit
+  SM parameters.
+- `loss::AbstractLoss = GaussianNLL()`: the loss of the data fit. Accepted by the
+  `(sm, data, ...)` methods only; the `problem` methods use `problem.loss`.
+- `gate::AbstractGate = NullGate()`: the posterior's gate. A CM parameter set that fails it
+  counts as score 0 and is never accepted. [`IdentifiabilityMatchGate`](@ref) fails every CM
+  parameter set whose CI shape (bounded or open, per SM parameter and side) differs from the
+  data's.
+- `min_score::Union{Real,Symbol} = 0.0`: a CM parameter set is accepted if it passes the gate
+  and its score is greater than this. `:elbow` sets it to the [`elbowThreshold`](@ref) of
+  the scores that pass the gate. The value used is stored as `post.min_score` and is the
+  default threshold of [`inPosterior`](@ref).
+- `interp::AbstractCIInterpolator = LinearCIInterp()`: how the CI bounds are interpolated
+  between CM parameter sets for interior queries ([`posteriorScore`](@ref),
+  [`inPosterior`](@ref)). Used when `cm_sample` is a `GridCMSample`, for which
+  `LinearCIInterp()` is the one method SmoreBase implements; for any other layout no
+  interpolant is built and `interp` is only stored.
 
 # Returns
-[`CMPosteriorResult`](@ref). Use [`posteriorSamples`](@ref) for accepted CM sets,
-[`posteriorWeights`](@ref) for a graded posterior, and [`acceptedGrid`](@ref) /
-[`scoreGrid`](@ref) for grid-shaped views.
+A [`CMPosteriorResult`](@ref). Read it with [`posteriorSamples`](@ref) (the accepted CM
+parameter sets), [`posteriorWeights`](@ref) (normalized scores), [`acceptedGrid`](@ref) and
+[`scoreGrid`](@ref) (both on the CM grid), or its fields (`post.scores`, `post.gate_pass`,
+`post.accepted`, `post.min_score`).
 
-# Example
-```julia
-# If you already have an SMFitProblem for the real data in hand:
-problem = SMFitProblem(sm, data, sm_prior)              # SM + real data + SM prior
-post    = buildPosterior(problem, uq_results, cm_params; bridge = :box_overlap)
+# Throws
+- `ArgumentError` if `data` holds more than one CM parameter set, if `uq_results` and
+  `cm_sample` differ in length, if `cm_names` has the wrong length, or for an unknown
+  `bridge`, `box_score` or `min_score` symbol.
 
-# Otherwise, pass sm and the real data directly:
-post = buildPosterior(sm, data, uq_results, cm_params)
+# Examples
+Logistic growth as the SM, with SM parameters `r` and `K`. A function stands in for the CM: it
+has two CM parameters, a division rate and a death rate, and returns the mean population over
+time. The data are the output at division rate 0.6 and death rate 0.1.
 
-# Identifiability gate, then the elbow threshold on the scores that pass it:
-post = buildPosterior(sm, data, uq_results, cm_params;
-                      gate = IdentifiabilityMatchGate(), min_score = :elbow)
+```jldoctest
+julia> using SmoreBase, SmoreFit
 
-posteriorSamples(post)   # CM parameter vectors consistent with the data
+julia> logistic(t, p, _) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> sm = CustomSurrogateModel(fn = logistic);
+
+julia> sm_prior = ParameterPrior([0.01, 0.5], [2.0, 12.0]; names = ["r", "K"]);
+
+julia> t = collect(0.0:4.0:20.0);
+
+julia> cmOutput(division, death) = vec(logistic(t, [division - death, 8 * (1 - death / division)], nothing));
+
+julia> cm_sample = GridCMSample([0.5, 0.6, 0.7], [0.0, 0.1, 0.2]; names = ["division", "death"]);
+
+julia> μ = reduce(hcat, [cmOutput(d, δ) for (d, δ) in eachrow(cm_sample.params)]);
+
+julia> cm_data = CMData(μ = μ, σ = fill(0.3, size(μ)), times = t, cm_param_sets = 9);
+
+julia> uq_results = quantifyUncertainty(ProfileLikelihood(), SMFitProblem(sm, cm_data, sm_prior));
+
+julia> data = CMData(μ = cmOutput(0.6, 0.1), σ = fill(0.5, length(t)), times = t);
+
+julia> post = buildPosterior(sm, data, uq_results, cm_sample);
+
+julia> posteriorSamples(post)      # the accepted CM parameter sets: division, death
+3×2 Matrix{Float64}:
+ 0.5  0.0
+ 0.6  0.1
+ 0.7  0.2
+
+julia> gated = buildPosterior(sm, data, uq_results, cm_sample;
+                              gate = IdentifiabilityMatchGate(), min_score = :elbow);
+
+julia> count(gated.gate_pass)      # CM parameter sets that pass the gate, out of 9
+8
 ```
+
+!!! tierdev
+    Of the named tuple a gate's `SmoreFit.gateScores` method returns, `buildPosterior` reads
+    only `pass`, and throws a `DimensionMismatch` if it does not have one entry per CM
+    parameter set. `post.scores` is always the bridge's score.
 """
 function buildPosterior(
     problem::SMFitProblem,

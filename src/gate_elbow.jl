@@ -8,20 +8,40 @@
     openSides(plr::ProfileLikelihoodResult) -> BitMatrix
     openSides(lower, upper) -> BitMatrix
 
-Which sides of each SM parameter's confidence interval are open, as `[n_sm_params × 2]`: row `j`
-is SM parameter `j`, column 1 its lower side, column 2 its upper side; `true` = open.
+Return which sides of each SM parameter's confidence interval (CI) are open, as
+`[n_sm_params × 2]`: row `j` is SM parameter `j`, column 1 its lower side, column 2 its upper
+side; `true` means open, `false` bounded.
 
-A side is open when the profile did not cross its threshold inside the prior range, which
-SmoreBase reports as a `nothing` bound (`ProfileCurve.ci_lower` / `ci_upper`). The second form
-takes the bounds directly, one entry per parameter; `nothing` and `missing` both count as open.
+A side is open when the profile does not cross the CI threshold on that side within the
+profile range, which SmoreBase reports as a `nothing` bound (`ProfileCurve.ci_lower`,
+`ProfileCurve.ci_upper`). The second form takes the bounds directly, one entry per SM
+parameter in each of `lower` and `upper`; `nothing` and `missing` both count as open. It
+throws a `DimensionMismatch` if the two differ in length.
 
-# Example
-```julia
-uq = quantifyUncertainty(ProfileLikelihood(), problem, fit, 1)
-open = openSides(uq)     # e.g. [false false; false true]: parameter 2 is open above
-open[2, 2]               # is parameter 2 open on its upper side?
-any(open)                # is any side open?
-openSides([0.1, 5.0], [0.3, nothing])   # same answer from raw bounds
+# Examples
+```jldoctest
+julia> using SmoreFit
+
+julia> open = openSides([0.1, 5.0], [0.3, nothing])   # the second SM parameter is open above
+2×2 BitMatrix:
+ 0  0
+ 0  1
+
+julia> open[2, 2]
+true
+
+julia> any(open)
+true
+```
+
+With a profile result, here the seventh of the `uq_results` of the [`buildPosterior`](@ref)
+example:
+
+```jldoctest; setup = :(using SmoreFit; include(joinpath(pkgdir(SmoreFit), "docs", "doctest_setup.jl")))
+julia> openSides(uq_results[7])
+2×2 BitMatrix:
+ 0  0
+ 0  1
 ```
 """
 openSides(plr::ProfileLikelihoodResult) =
@@ -39,36 +59,51 @@ end
     applyGate(post::CMPosteriorResult) -> NamedTuple
     applyGate(gate::AbstractGate, post::CMPosteriorResult) -> NamedTuple
 
-What the gate does to a posterior's scores.
+Return what a gate does to the scores of a posterior.
 
 `applyGate(post)` uses the posterior's own gate, `post.gate`: the one chosen in
 [`buildPosterior`](@ref) and already reflected in `post.gate_pass`, `post.accepted`,
 [`scoreGrid`](@ref) and [`posteriorWeights`](@ref). Call it to see the gate's result in full.
 
-`applyGate(gate, post)` is the special case: it evaluates a *different* gate on the same
-scores, to compare gates. It returns a result and leaves `post` (and `post.gate`) unchanged; to
-build a posterior with another gate, call `buildPosterior` again.
+`applyGate(gate, post)` evaluates a different gate on the same scores, to compare gates. It
+leaves `post` unchanged; to build a posterior with another gate, call `buildPosterior` again.
 
 # Returns
 A named tuple with
-- `scores` — one score per CM param_set, 0 where it fails the gate (`Vector{Float64}`)
-- `pass` — `BitVector`, `true` where the CM param_set passes
+- `scores`: `Vector{Float64}`, one score per CM parameter set, 0 where it fails the gate;
+- `pass`: `BitVector`, `true` where the CM parameter set passes;
 
 and, for [`IdentifiabilityMatchGate`](@ref),
-- `mismatch` — `BitArray`, `[n_cm_param_sets × n_sm_params × 2]`: `mismatch[i, j, 1]` is `true`
-  when CM param_set `i` differs from the data on the lower side of SM parameter `j`, and
+- `mismatch`: `BitArray`, `[n_cm_param_sets × n_sm_params × 2]`. `mismatch[i, j, 1]` is `true`
+  when CM parameter set `i` differs from the data on the lower side of SM parameter `j`, and
   `mismatch[i, j, 2]` on the upper side (the layout of [`openSides`](@ref), one slice per CM
-  param_set)
+  parameter set).
 
-# Example
-```julia
-post = buildPosterior(sm, data, uq_results, cm_params; gate = IdentifiabilityMatchGate())
-g    = applyGate(post)
-count(.!g.pass)                   # how many CM param_sets fail the gate
-dropdims(count(g.mismatch; dims = 1); dims = 1)   # failures per SM parameter (rows) and side (columns)
-post.scores[post.gate_pass]   # the scores of the CM param_sets that pass
+A gate type added by a user returns whatever its [`SmoreFit.gateScores`](@ref) method returns.
 
-applyGate(NullGate(), post).pass  # what another gate would do: here, everything passes
+# Examples
+`post` is the posterior built in the [`buildPosterior`](@ref) example, with the default
+[`NullGate`](@ref).
+
+```jldoctest; setup = :(using SmoreFit; include(joinpath(pkgdir(SmoreFit), "docs", "doctest_setup.jl")))
+julia> all(applyGate(post).pass)                    # its own gate passes everything
+true
+
+julia> g = applyGate(IdentifiabilityMatchGate(), post);   # what another gate would do
+
+julia> findall(.!g.pass)
+1-element Vector{Int64}:
+ 7
+
+julia> g.mismatch[7, :, :]                          # CM parameter set 7: K differs on its upper side
+2×2 BitMatrix:
+ 0  0
+ 0  1
+
+julia> dropdims(count(g.mismatch; dims = 1); dims = 1)   # failures per SM parameter and side
+2×2 Matrix{Int64}:
+ 0  0
+ 0  1
 ```
 """
 applyGate(post::CMPosteriorResult) = applyGate(post.gate, post)
@@ -79,10 +114,37 @@ applyGate(gate::AbstractGate, post::CMPosteriorResult) =
 """
     SmoreFit.gateScores(gate::AbstractGate, scores, uq_results, data_profiles) -> NamedTuple
 
-Evaluate `gate` on one bridge score per CM param_set. Returns at least `scores` (0 where a CM
-param_set fails) and `pass`. Not exported: this is what [`buildPosterior`](@ref) and
-[`applyGate`](@ref) call, and the method to add for a new gate type (see
-[`AbstractGate`](@ref)).
+Evaluate `gate` on the bridge scores of all CM parameter sets. Not exported.
+[`buildPosterior`](@ref) and [`applyGate`](@ref) call it, and it is the method to add for a
+new gate type (see [`AbstractGate`](@ref)).
+
+# Arguments
+- `gate`: the gate.
+- `scores`: one bridge score per CM parameter set.
+- `uq_results`: the CM parameter sets' profile results, in the same order.
+- `data_profiles`: the profile result of the data.
+
+# Returns
+A named tuple with at least
+- `scores`: `Vector{Float64}`, the scores with 0 where a CM parameter set fails;
+- `pass`: a `BitVector`, `true` where it passes.
+
+The built-in methods throw a `DimensionMismatch` if `scores` and `uq_results` differ in
+length. The method for [`IdentifiabilityMatchGate`](@ref) also returns `mismatch` (see
+[`applyGate`](@ref)).
+
+# Examples
+`post` is the posterior built in the [`buildPosterior`](@ref) example.
+
+```jldoctest; setup = :(using SmoreFit; include(joinpath(pkgdir(SmoreFit), "docs", "doctest_setup.jl")))
+julia> g = SmoreFit.gateScores(IdentifiabilityMatchGate(), post.scores, post.uq_results, post.data_profiles);
+
+julia> keys(g)
+(:scores, :pass, :mismatch)
+
+julia> count(g.pass)
+8
+```
 """
 function gateScores(
     ::NullGate,
@@ -138,14 +200,29 @@ _checkAligned(scores, uq_results) = length(uq_results) == length(scores) || thro
     SmoreFit.gateInterior(gate::AbstractGate, score, lb, ub, post::CMPosteriorResult) -> Float64
 
 Gate the `score` of one interior CM point, whose SM-parameter box `[lb, ub]` was interpolated
-across the CM grid of `post`. Not exported. Called by [`posteriorScore`](@ref) with `post.gate`.
-Add a method for a new gate type to make interior queries work with it (see [`AbstractGate`](@ref)).
+across the CM grid of `post`. Not exported. [`posteriorScore`](@ref) calls it with
+`post.gate`; add a method for a new gate type to make interior queries work with it (see
+[`AbstractGate`](@ref)).
 
-- [`NullGate`](@ref) returns `score`.
-- [`IdentifiabilityMatchGate`](@ref) treats a side of the interpolated box as open when its
-  bound is at (or beyond) the edge of the profile range and as bounded when it is strictly
-  inside, and returns `score` if every side has the data's shape, else `0.0`. The profile range
-  is defined in the [`IdentifiabilityMatchGate`](@ref) docstring.
+- The method for [`NullGate`](@ref) returns `score`.
+- The method for [`IdentifiabilityMatchGate`](@ref) treats a side of the interpolated box as
+  open when its bound is at (or beyond) the edge of the profile range and as bounded when it
+  is strictly inside, and returns `score` if every side has the data's shape, else `0.0`. The
+  profile range is defined in the [`IdentifiabilityMatchGate`](@ref) docstring.
+- For any other gate type the fallback method throws an `ArgumentError`.
+
+# Examples
+`post` is the posterior built in the [`buildPosterior`](@ref) example.
+
+```jldoctest; setup = :(using SmoreFit; include(joinpath(pkgdir(SmoreFit), "docs", "doctest_setup.jl")))
+julia> lb, ub = post.get_bounds([0.65, 0.15]);       # interpolated CI bounds of r and K
+
+julia> SmoreFit.gateInterior(NullGate(), 0.3, lb, ub, post)
+0.3
+
+julia> SmoreFit.gateInterior(IdentifiabilityMatchGate(), 0.3, lb, ub, post)   # every side bounded, as the data's
+0.3
+```
 """
 gateInterior(gate::AbstractGate, score, lb, ub, post) = throw(ArgumentError(
     "interior queries are not supported for gate $(typeof(gate)); add a method of SmoreFit.gateInterior"
@@ -176,34 +253,39 @@ function _profileRange(uq::ProfileLikelihoodResult)
 end
 
 """
-    elbowThreshold(scores) -> (tau, rank, n_positive, note)
+    elbowThreshold(scores::AbstractVector{<:Real}) -> (tau, rank, n_positive, note)
 
-The elbow threshold τ_elbow of a set of scores; accept a CM param_set when its score is
-`> tau`.
+Return the elbow threshold of a set of scores; a CM parameter set is accepted when its score is
+greater than `tau`.
 
 Sort the positive scores from highest to lowest, `s[1] ≥ … ≥ s[n]`, and scale rank and score to
 `[0, 1]` (`x = (rank − 1)/(n − 1)`, `y = (s − s[n])/(s[1] − s[n])`). Join the first and last
-points with a straight line; the elbow is the point farthest below that line, and τ_elbow is
-its score. The elbow point itself is therefore rejected, and because τ_elbow is a score value,
-CM param_sets with tied scores are accepted or rejected together.
+points with a straight line; the elbow is the point farthest below that line, and the elbow
+threshold is its score. The elbow point itself is therefore rejected, and because the threshold
+is a score value, CM parameter sets with tied scores are accepted or rejected together.
 
 If fewer than three scores are positive, or no point lies below the line (including when all
-positive scores are equal), τ_elbow is 0, which accepts every positive score.
+positive scores are equal), the threshold is 0, which accepts every positive score.
 
-Usually applied to the scores that pass the gate, `post.scores[post.gate_pass]`;
-`buildPosterior(...; min_score = :elbow)` does exactly that.
+`buildPosterior(...; min_score = :elbow)` applies this to the scores that pass the gate,
+`post.scores[post.gate_pass]`, and stores `tau` as `post.min_score`.
 
 # Returns
 A named tuple:
-- `tau` — τ_elbow
-- `rank` — the elbow's rank among the sorted positive scores (0 when τ_elbow was set to 0)
-- `n_positive` — the number of positive scores
-- `note` — why τ_elbow was set to 0 (`""` otherwise)
+- `tau`: the elbow threshold;
+- `rank`: the elbow's rank among the sorted positive scores (0 when the threshold was set to 0);
+- `n_positive`: the number of positive scores;
+- `note`: why the threshold was set to 0 (`""` otherwise).
 
-# Example
-```julia
-e = elbowThreshold(post.scores[post.gate_pass])
-accepted = post.gate_pass .& (post.scores .> e.tau)
+# Examples
+```jldoctest
+julia> using SmoreFit
+
+julia> elbowThreshold([0.9, 0.8, 0.75, 0.2, 0.1, 0.05])
+(tau = 0.2, rank = 4, n_positive = 6, note = "")
+
+julia> elbowThreshold([0.5, 0.2])
+(tau = 0.0, rank = 0, n_positive = 2, note = "fewer than three positive scores")
 ```
 """
 function elbowThreshold(scores::AbstractVector{<:Real})
