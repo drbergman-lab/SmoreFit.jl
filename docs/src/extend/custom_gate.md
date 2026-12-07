@@ -1,14 +1,12 @@
 # A custom gate
 
-Add a gate of your own by subtyping [`AbstractGate`](@ref) and defining one method, or two if interior queries should work with it.
+Add a gate of your own by subtyping [`AbstractGate`](@ref) and defining one method, or two if interior queries should work with it. The code continues from [Building a posterior](../man/posterior.md), where `sm`, `data`, `uq_results`, `cm_sample` and `post` are built.
 
 !!! tierbrief
     A gate decides which complex model (CM) parameter sets may count at all, before any threshold. Pass an instance as `gate` to [`buildPosterior`](@ref).
 
 !!! tierfull
     SmoreFit.jl has two gates: [`NullGate`](@ref), which passes everything, and [`IdentifiabilityMatchGate`](@ref). A gate of your own sees the bridge scores, the profile results of every CM parameter set, and the profile result of the data, and says which CM parameter sets pass.
-
-    The examples continue from [Building a posterior](../man/posterior.md): `sm`, `data`, `uq_results`, `cm_sample` and `post` are the objects built there.
 
 ```@setup customgate
 using SmoreBase, SmoreFit, OrdinaryDiffEq

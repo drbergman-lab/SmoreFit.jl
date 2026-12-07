@@ -1,14 +1,12 @@
 # Bridges and box scores
 
-Choose how the confidence region of a complex model (CM) parameter set is compared with the data's, with the `bridge` and `box_score` keywords of [`buildPosterior`](@ref).
+Choose how the confidence region of a complex model (CM) parameter set is compared with the data's, with the `bridge` and `box_score` keywords of [`buildPosterior`](@ref). The code continues from [Building a posterior](posterior.md), where `sm`, `data`, `uq_results`, `cm_sample` and `post` are built.
 
 !!! tierbrief
     A bridge turns two profile-likelihood results, one for a CM parameter set and one for the data, into a score between 0 and 1. There are three bridges; the default, `:box_overlap`, has two ways of scoring.
 
 !!! tierfull
     Both the CM output and the data are seen through the same surrogate model (SM), so each gives a confidence region in the same space, the space of the SM parameters. A CM parameter set is consistent with the data to the extent that the two regions agree. Profiles describe a region one SM parameter at a time, so the region itself is not available; the bridges work on two summaries of it, the box and the trace.
-
-    The examples continue from [Building a posterior](posterior.md): `sm`, `data`, `uq_results`, `cm_sample` and `post` are the objects built there.
 
 ```@setup bridges
 using SmoreBase, SmoreFit, OrdinaryDiffEq

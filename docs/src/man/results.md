@@ -1,6 +1,6 @@
 # The result object
 
-Read a [`CMPosteriorResult`](@ref): which complex model (CM) parameter sets are accepted, their scores and weights, and what the posterior was built from.
+Read a [`CMPosteriorResult`](@ref): which complex model (CM) parameter sets are accepted, their scores and weights, and what the posterior was built from. The code continues from [Building a posterior](posterior.md), where `sm`, `data`, `uq_results`, `cm_sample` and `post` are built.
 
 !!! tierbrief
     [`buildPosterior`](@ref) returns a `CMPosteriorResult`. Per-CM-parameter-set values are fields; the views built from them are functions.
@@ -8,7 +8,7 @@ Read a [`CMPosteriorResult`](@ref): which complex model (CM) parameter sets are 
 !!! tierfull
     The result keeps both a yes/no answer (`accepted`) and a graded one (`scores`) for every CM parameter set, so which view of the posterior to use is decided when it is read, not when it is built.
 
-    The examples continue from [Building a posterior](posterior.md): `sm`, `data`, `uq_results`, `cm_sample` and `post` are the objects built there. `final` is built with the identifiability gate and the elbow threshold, as in [Identifiability gate and elbow threshold](gate.md).
+    The posterior read on this page, `final`, is built with the identifiability gate and the elbow threshold, as in [Identifiability gate and elbow threshold](gate.md).
 
 ```@setup results
 using SmoreBase, SmoreFit, OrdinaryDiffEq
@@ -113,7 +113,7 @@ round.(scoreGrid(final); digits = 2)
     - `post.data_profiles` is the data's profile result. Its `method` field holds the data-side profile settings, and `post.data_profiles.fit_result.initial_parameters` the starting values of the data fit.
     - `post.uq_results` holds the CM-side profile results that were passed in; each has its own `method`.
     - `post.lb_table` and `post.ub_table` hold the CI bounds of every CM parameter set, one row per CM parameter set and one column per SM parameter, with an open side at the edge of the profile range.
-    - `post.get_bounds` interpolates those two tables to any point of the CM grid; it is `nothing` when the CM parameter sets are not a grid. See [Interior queries](interior.md).
+    - `post.get_bounds` interpolates those two tables to any point within the range of the CM grid; it is `nothing` when the CM parameter sets are not a grid. See [Interior queries](interior.md).
 
 ```@example results
 (final.bridge, final.box_score, final.gate, final.min_score, final.interp)

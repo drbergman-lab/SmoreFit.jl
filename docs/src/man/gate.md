@@ -1,14 +1,12 @@
 # Identifiability gate and elbow threshold
 
-Turn bridge scores into an accepted set of complex model (CM) parameter sets without choosing a threshold by hand: `gate = IdentifiabilityMatchGate()` and `min_score = :elbow` in [`buildPosterior`](@ref).
+Turn bridge scores into an accepted set of complex model (CM) parameter sets without choosing a threshold by hand: `gate = IdentifiabilityMatchGate()` and `min_score = :elbow` in [`buildPosterior`](@ref). The code continues from [Building a posterior](posterior.md), where `sm`, `data`, `uq_results`, `cm_sample` and `post` are built.
 
 !!! tierbrief
     The identifiability gate removes CM parameter sets whose confidence intervals (CIs) have a different shape from the data's. The elbow threshold then picks the cut-off from the scores themselves.
 
 !!! tierfull
-    The two are independent: either can be used without the other. The gate looks only at which CI sides are open and never at the scores; the elbow threshold looks only at the scores.
-
-    The examples continue from [Building a posterior](posterior.md): `sm`, `data`, `uq_results`, `cm_sample` and `post` are the objects built there.
+    The two are independent: either can be used without the other. The gate looks only at which CI sides are open and never at the scores; the elbow threshold looks only at the scores. Without either, `buildPosterior` uses the gate `NullGate()`, which passes every CM parameter set, and the threshold 0.
 
 ```@setup gate
 using SmoreBase, SmoreFit, OrdinaryDiffEq
@@ -49,6 +47,10 @@ reshapeToGrid(cm_sample, [any(openSides(uq)) for uq in uq_results])
     The gate is a property of the posterior. It is chosen once, in `buildPosterior`, stored as `post.gate`, and applied by everything that reads the posterior: `post.accepted`, [`scoreGrid`](@ref), [`posteriorWeights`](@ref), the elbow threshold and [interior queries](interior.md). `post.gate_pass` records which CM parameter sets pass. `post.scores` keeps the bridge's score of every CM parameter set, including those that fail; the scores of the ones that pass are `post.scores[post.gate_pass]`.
 
     The effect is largest for `:data_trace_in_box`, where a CM parameter set with an open side can score 1.
+
+```@example gate
+(post.gate, all(post.gate_pass))          # post was built with the default gate, which passes everything
+```
 
 ```@example gate
 gated = buildPosterior(sm, data, uq_results, cm_sample; gate = IdentifiabilityMatchGate())

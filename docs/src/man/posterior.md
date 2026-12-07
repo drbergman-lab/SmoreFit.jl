@@ -119,7 +119,7 @@ round.(scoreGrid(post); digits = 2)
     `buildPosterior` also takes the SM, data, SM prior and loss bundled as an `SMFitProblem`, and takes the CM parameter sets as a plain matrix.
 
 !!! tierfull
-    The `(sm, data, ...)` methods build the problem themselves, with the SM prior taken from `uq_results[1].fit_result.prior` and the loss from the `loss` keyword. Pass a problem when the data-side fit should use a different SM prior. A matrix of CM parameter sets, one per row, is wrapped with SmoreBase.jl's `CMSample`, which gives a `GridCMSample` if the rows form a regular grid and a `ScatteredCMSample` otherwise; its columns are named with `cm_names`.
+    The `(sm, data, ...)` methods build the problem themselves, with the SM prior taken from `uq_results[1].fit_result.prior` and the loss from the `loss` keyword. The two forms give the same posterior when the problem holds that SM prior and that loss. A matrix of CM parameter sets, one per row, is wrapped with SmoreBase.jl's `CMSample`, which gives a `GridCMSample` if the rows form a regular grid and a `ScatteredCMSample` otherwise; its columns are named with `cm_names`.
 
 ```@example posterior
 problem      = SMFitProblem(sm, data, sm_prior)

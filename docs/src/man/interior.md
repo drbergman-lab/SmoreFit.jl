@@ -1,6 +1,6 @@
 # Interior queries
 
-Ask whether a complex model (CM) point that lies between the CM parameter sets is in the posterior, with [`posteriorScore`](@ref) and [`inPosterior`](@ref). Nothing is simulated or fitted again.
+Ask whether a complex model (CM) point that lies between the CM parameter sets is in the posterior, with [`posteriorScore`](@ref) and [`inPosterior`](@ref). Nothing is simulated or fitted again. The code continues from [Building a posterior](posterior.md), where `sm`, `data`, `uq_results`, `cm_sample` and `post` are built.
 
 !!! tierbrief
     `posteriorScore(post, θ_cm)` returns the score at any point inside the grid of CM parameter sets, and `inPosterior(post, θ_cm)` compares it with the posterior's threshold.
@@ -8,13 +8,17 @@ Ask whether a complex model (CM) point that lies between the CM parameter sets i
 !!! tierfull
     The CM output is known only at the CM parameter sets, so between them the result interpolates. What is interpolated is the confidence-interval (CI) bounds of the surrogate model (SM) parameters: the box of each CM parameter set is known, the box at the query point is read off by interpolating across the CM grid, and that box is scored against the data's profile with the same bridge, box score and gate the posterior was built with. At a CM parameter set, the query reproduces the stored score.
 
-    The examples continue from [Building a posterior](posterior.md): `sm`, `data`, `uq_results`, `cm_sample` and `post` are the objects built there. `final` is built with the identifiability gate and the elbow threshold, as in [Identifiability gate and elbow threshold](gate.md).
+    The posterior queried on this page, `final`, is built with the identifiability gate and the elbow threshold, as in [Identifiability gate and elbow threshold](gate.md); `post` has neither.
 
 ```@setup interior
 using SmoreBase, SmoreFit, OrdinaryDiffEq
 (; sm, sm_prior, t, cmOutput, cm_sample, cm_data, uq_results, data, post) = Main.SMOREFIT_DOCS_EXAMPLE
+```
+
+```@example interior
 final = buildPosterior(sm, data, uq_results, cm_sample;
                        gate = IdentifiabilityMatchGate(), min_score = :elbow)
+final.min_score
 ```
 
 ## One point
