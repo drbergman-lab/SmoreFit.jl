@@ -1,6 +1,8 @@
 using SmoreFit
 using Documenter
 
+include("journal.jl")   # regenerates docs/src/dev/journal.md and checks tier order
+
 DocMeta.setdocmeta!(SmoreFit, :DocTestSetup, :(using SmoreFit); recursive=true)
 
 makedocs(;
@@ -10,11 +12,30 @@ makedocs(;
     format=Documenter.HTML(;
         canonical="https://drbergman-lab.github.io/SmoreFit.jl",
         edit_link="main",
-        assets=String[],
+        assets=["assets/tiers.css", "assets/tiers.js"],
     ),
     pages=[
         "Home" => "index.md",
+        "Manual" => [
+            "Building a posterior" => "man/posterior.md",
+            "Bridges and box scores" => "man/bridges.md",
+            "Identifiability gate and elbow threshold" => "man/gate.md",
+            "The result object" => "man/results.md",
+            "Interior queries" => "man/interior.md",
+        ],
+        "Extending" => [
+            "A custom gate" => "extend/custom_gate.md",
+        ],
+        "API reference" => "api.md",
+        "Developers" => [
+            "Architecture" => "dev/architecture.md",
+            "Journal" => "dev/journal.md",
+        ],
     ],
+    # man/posterior.md builds the example that the other guide pages continue from
+    # (see "How the docs examples are wired" in docs/src/dev/architecture.md).
+    expandfirst=["man/posterior.md"],
+    checkdocs=:exports,
 )
 
 deploydocs(;
