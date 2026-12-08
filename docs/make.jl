@@ -9,6 +9,9 @@ makedocs(;
     modules=[SmoreFit],
     authors="Daniel Bergman <danielrbergman@gmail.com> and contributors",
     sitename="SmoreFit.jl",
+    # Named here rather than read from the git origin, so a checkout whose origin is not
+    # GitHub (a local clone, a fork) still builds.
+    repo=Remotes.GitHub("drbergman-lab", "SmoreFit.jl"),
     format=Documenter.HTML(;
         canonical="https://drbergman-lab.github.io/SmoreFit.jl",
         edit_link="main",
