@@ -51,8 +51,8 @@ src/posterior.jl          buildPosterior
 src/interior.jl           posteriorScore, inPosterior
 src/gate_elbow.jl         openSides, applyGate, gateScores, gateInterior, elbowThreshold
 test/runtests.jl          whole test suite
-docs/make.jl              docs build; includes docs/journal.jl
-docs/journal.jl           generates docs/src/dev/journal.md from !!! tierjournal blocks
+docs/make.jl              docs build; includes docs/tiercheck.jl
+docs/tiercheck.jl         warns when tier blocks are out of order or use an unknown tier
 docs/doctest_setup.jl     the posterior that docstring doctests start from
 docs/src/                 index.md, man/, extend/, api.md, dev/, assets/tiers.{css,js}
 .github/workflows/CI.yml  tests (Julia 1.10, lts, pre) and the docs build and deploy
@@ -69,11 +69,10 @@ docs/src/                 index.md, man/, extend/, api.md, dev/, assets/tiers.{c
 
 ## Documentation rules
 
-- Pages follow the tier markup in `docs/src/`: `!!! tierbrief`, `!!! tierfull`, the code, `!!! tierdev`, `!!! tierjournal "YYYY-MM-DD — Title"`, in that order within a section. Never put a code block inside a tier block. No history outside `tierjournal`.
+- Pages follow the tier markup in `docs/src/`: `!!! tierbrief`, `!!! tierfull`, the code, `!!! tierdev`, in that order within a section. Never put a code block inside a tier block. No history (dates, decisions, version changes) on the pages.
 - Terms: "complex model (CM)", "surrogate model (SM)", "CM parameter set", "prior range", "confidence interval (CI)", "open" and "bounded" CI sides, "identifiability gate", "elbow threshold". Package names carry ".jl" in prose.
 - Every example runs: `jldoctest` in docstrings, `@example` on guide pages. The quick-start code exists in four places that must stay identical: `docs/doctest_setup.jl`, the `buildPosterior` docstring, `README.md` and `docs/src/index.md`.
 - `docs/src/man/posterior.md` builds the guide example and stores it in `Main.SMOREFIT_DOCS_EXAMPLE`; the other guide pages read it in an `@setup` block. `expandfirst` in `docs/make.jl` makes that page run first.
-- `docs/src/dev/journal.md` is generated. Edit the `tierjournal` blocks on the source pages and commit the regenerated file.
 - Other Smore docs sites link to these paths: `man/posterior.md`, `man/bridges.md`, `man/gate.md`, `man/results.md`, `man/interior.md`, `extend/custom_gate.md`, `api.md`. Do not rename them.
 
 ## Sharp edges

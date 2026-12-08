@@ -127,8 +127,8 @@ Every exported name is documented in the [API reference](https://drbergman-lab.g
   CM parameter set as score 0. `applyGate(post)` reports the gate's result; `elbowThreshold`
   (from the sorted positive scores) via `min_score = :elbow`; `openSides`.
   `CMPosteriorResult{I,G}` carries the interpolator and gate types.
-- [x] Documentation site: tiered guide pages, API reference, architecture page and generated
-  journal under `docs/`; every exported name has a doctest.
+- [x] Documentation site: tiered guide pages, API reference and architecture page under
+  `docs/`; every exported name has a doctest.
 
 ### Not implemented
 

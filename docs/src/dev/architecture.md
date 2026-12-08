@@ -15,8 +15,8 @@ Where each piece of SmoreFit.jl lives, how one [`buildPosterior`](@ref) call flo
 | `src/interior.jl` | `_requireInteriorSupport`, `posteriorScore`, `inPosterior` |
 | `src/gate_elbow.jl` | `openSides`, `applyGate`, `gateScores`, `_matchShapes`, `gateInterior`, `_profileRange`, `elbowThreshold` |
 | `test/runtests.jl` | the whole test suite, one file |
-| `docs/make.jl` | the docs build; runs `docs/journal.jl` first |
-| `docs/journal.jl` | collects the `!!! tierjournal` blocks into `docs/src/dev/journal.md` and warns when tier blocks are out of order |
+| `docs/make.jl` | the docs build; runs `docs/tiercheck.jl` first |
+| `docs/tiercheck.jl` | warns when tier blocks are out of order or use an unknown tier |
 | `docs/doctest_setup.jl` | the small posterior that the docstring doctests start from |
 | `docs/src/` | the pages: `index.md`, `man/`, `extend/`, `api.md`, `dev/` |
 
@@ -83,8 +83,7 @@ Run both from the repository root. `docs/Manifest.toml` and `docs/build/` are gi
 
 - **Docstrings.** The `jldoctest` blocks that need a posterior name `docs/doctest_setup.jl` in their `setup = ...`. That file is the example of the `buildPosterior` docstring, of the README's Quick start and of `docs/src/index.md`; the four are kept in step by hand. Each doctest block runs the file again in a fresh module, so its functions compile again: about 2 s per block.
 - **Guide pages.** `docs/src/man/posterior.md` builds the larger example (an `ODESurrogateModel`, 63 CM parameter sets) in visible `@example` blocks. Its last block, hidden, stores the objects in `Main.SMOREFIT_DOCS_EXAMPLE`. The other guide pages and `extend/custom_gate.md` start with an `@setup` block that reads them back, so the fits and profiles run once per build. `expandfirst = ["man/posterior.md"]` in `docs/make.jl` makes that page run before the others; without it they fail with an `UndefVarError`.
-- **Journal.** `docs/journal.jl` rewrites `docs/src/dev/journal.md` from the `!!! tierjournal` blocks on every build. Edit the blocks, not that file, and commit the regenerated file.
-- **Tier selector.** `docs/src/assets/tiers.css` and `tiers.js` are shared by the five Smore docs sites. The second `NAV_GATES` entry in `tiers.js` matches `/dev/architecture`, not `/dev/`, because Documenter deploys the development version of the site under `/dev/`; for the same reason `docs/src/dev/` holds only this page and the journal.
+- **Tier selector.** `docs/src/assets/tiers.css` and `tiers.js` are shared by the five Smore docs sites. The second `NAV_GATES` entry in `tiers.js` matches `/dev/architecture`, not `/dev/`, because Documenter deploys the development version of the site under `/dev/`; for the same reason `docs/src/dev/` holds only this page.
 
 CI builds and deploys the site in the `docs` job of `.github/workflows/CI.yml`, which then also runs `doctest(SmoreFit)`.
 
