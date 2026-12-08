@@ -71,8 +71,8 @@ Each CM parameter set then gets a score in `[0, 1]` from the `bridge`, a pass or
 - `interp::AbstractCIInterpolator = LinearCIInterp()`: how the CI bounds are interpolated
   between CM parameter sets for interior queries ([`posteriorScore`](@ref),
   [`inPosterior`](@ref)). Used when `cm_sample` is a `GridCMSample`, for which
-  `LinearCIInterp()` is the one method SmoreBase.jl implements; for any other layout no
-  interpolant is built and `interp` is only stored.
+  `LinearCIInterp()` is the one method SmoreBase.jl implements (any other value throws); for
+  any other layout no interpolant is built and `interp` is only stored.
 
 # Returns
 A [`CMPosteriorResult`](@ref). Read it with [`posteriorSamples`](@ref) (the accepted CM
@@ -84,6 +84,10 @@ parameter sets), [`posteriorWeights`](@ref) (normalized scores), [`acceptedGrid`
 - `ArgumentError` if `data` holds more than one CM parameter set, if `uq_results` and
   `cm_sample` differ in length, if `cm_names` has the wrong length, or for an unknown
   `bridge`, `box_score` or `min_score` symbol.
+- `ErrorException` (from SmoreBase.jl) if `cm_sample` is a `GridCMSample` and `interp` is
+  not `LinearCIInterp()`.
+- `DimensionMismatch` if the gate's `SmoreFit.gateScores` method returns a `pass` without one
+  entry per CM parameter set.
 
 # Examples
 Logistic growth as the SM, with SM parameters `r` and `K`. A function stands in for the CM: it
