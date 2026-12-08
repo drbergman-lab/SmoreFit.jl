@@ -22,17 +22,14 @@
     { id: "code", label: "Code", hasBlocks: false, hint: "Code only" },
     { id: "brief", label: "Brief", hasBlocks: true, hint: "A line of orientation, then the code" },
     { id: "full", label: "Full", hasBlocks: true, hint: "The full explanation, then the code" },
-    { id: "dev", label: "Dev", hasBlocks: true, hint: "Plus what someone changing it needs" },
-    { id: "journal", label: "Journal", hasBlocks: true, hint: "Plus the author's dated notes" }
+    { id: "dev", label: "Dev", hasBlocks: true, hint: "Plus what someone changing it needs" }
   ];
 
-  // Nav entries shown only at a given tier or deeper. First match wins, so
-  // keep more specific paths first.
+  // Nav entries shown only at a given tier or deeper. First match wins.
   // Each gate names a page, not the bare "/dev/" directory: Documenter deploys
   // the development version of a site under <root>/dev/, so a "/dev/" gate
   // would match every link there and empty the sidebar below Dev tier.
   var NAV_GATES = [
-    { match: "/dev/journal", tier: "journal" },
     { match: "/dev/architecture", tier: "dev" }
   ];
 

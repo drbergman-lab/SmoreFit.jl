@@ -1,7 +1,7 @@
 using SmoreFit
 using Documenter
 
-include("journal.jl")   # regenerates docs/src/dev/journal.md and checks tier order
+include("tiercheck.jl")   # warns when tier blocks are out of order or use an unknown tier
 
 DocMeta.setdocmeta!(SmoreFit, :DocTestSetup, :(using SmoreFit); recursive=true)
 
@@ -32,7 +32,6 @@ makedocs(;
         "API reference" => "api.md",
         "Developers" => [
             "Architecture" => "dev/architecture.md",
-            "Journal" => "dev/journal.md",
         ],
     ],
     # man/posterior.md builds the example that the other guide pages continue from
