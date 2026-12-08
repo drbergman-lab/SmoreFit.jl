@@ -19,12 +19,14 @@ html[data-tier-show~="journal"] .admonition.is-category-tierjournal {
 
 .docs-tier-hidden { display: none !important; }
 
-/* Printing and the print preview always show everything. */
+/* Printing and the print preview always show everything. The selectors carry
+   the same html[data-docs-tier] prefix as the hiding rules above: both are
+   !important, so the print rule needs equal specificity to win on source order. */
 @media print {
-  .admonition.is-category-tierbrief,
-  .admonition.is-category-tierfull,
-  .admonition.is-category-tierdev,
-  .admonition.is-category-tierjournal { display: block !important; }
+  html[data-docs-tier] .admonition.is-category-tierbrief,
+  html[data-docs-tier] .admonition.is-category-tierfull,
+  html[data-docs-tier] .admonition.is-category-tierdev,
+  html[data-docs-tier] .admonition.is-category-tierjournal { display: block !important; }
   .docs-tier-selector { display: none !important; }
   .docs-tier-hidden { display: list-item !important; }
 }
