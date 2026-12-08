@@ -103,7 +103,7 @@ acceptedGrid(post)
 ```
 
 ```@example posterior
-round.(scoreGrid(post); digits = 2)
+scoreGrid(post)
 ```
 
 ## Passing an `SMFitProblem` or a matrix

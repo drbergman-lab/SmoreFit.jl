@@ -108,7 +108,7 @@ count(applyGate(IdentifiabilityMatchGate(), post).pass) == count(gated.gate_pass
 
 ```@example gate
 passing = gated.scores[gated.gate_pass]
-round.(sort(filter(>(0), passing); rev = true); digits = 3)
+sort(filter(>(0), passing); rev = true)
 ```
 
 ```@example gate

@@ -57,12 +57,12 @@ i = findfirst(==([0.6, 0.1]), eachrow(cm_sample.params))   # the CM parameter se
 
 ```@example bridges
 trace = buildPosterior(sm, data, uq_results, cm_sample; bridge = :data_trace_in_box)
-round.(scoreGrid(trace); digits = 2)
+scoreGrid(trace)
 ```
 
 ```@example bridges
 symmetric = buildPosterior(sm, data, uq_results, cm_sample; bridge = :symmetric_trace)
-round.(scoreGrid(symmetric); digits = 2)
+scoreGrid(symmetric)
 ```
 
 ## Box score
@@ -86,11 +86,11 @@ round.(scoreGrid(symmetric); digits = 2)
 
 ```@example bridges
 normalized = buildPosterior(sm, data, uq_results, cm_sample; box_score = :data_normalized)
-round.(scoreGrid(normalized); digits = 2)
+scoreGrid(normalized)
 ```
 
 ```@example bridges
-round.(scoreGrid(post); digits = 2)      # the default, box_score = :jaccard
+scoreGrid(post)      # the default, box_score = :jaccard
 ```
 
 !!! tierdev

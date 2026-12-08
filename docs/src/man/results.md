@@ -89,7 +89,7 @@ acceptedGrid(final)
 ```
 
 ```@example results
-round.(scoreGrid(final); digits = 2)
+scoreGrid(final)
 ```
 
 ## What built the posterior
