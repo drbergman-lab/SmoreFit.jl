@@ -102,36 +102,8 @@ Every exported name is documented in the [API reference](https://drbergman-lab.g
 
 ---
 
-## Implementation Status
+## Roadmap
 
-> For Claude Code sessions: this section is the authoritative record of what has been built. Update it as features are completed. See [PRD.md](PRD.md) for behavioral specifications.
-
-### Complete
-
-- [x] `buildPosterior`: the posterior on CM parameters, given data and the SM profiles from
-  SmoreBase.jl. Profiles the SM against the data, then compares those profiles with the
-  profiles of each CM parameter set through one of three bridges (`:box_overlap`,
-  `:data_trace_in_box`, `:symmetric_trace`), with `:box_overlap` scored as Jaccard or
-  data-normalized via `box_score`. Returns a grid-aware `CMPosteriorResult`
-  (`posteriorSamples`, `posteriorWeights`, `acceptedGrid`, `scoreGrid`). The data are a
-  `CMData` with one CM parameter set; the CM parameter sets use the shared `AbstractCMSample`
-  types. Dispatches on either `(sm, data, …)` or an `SMFitProblem` already in hand.
-- [x] Interior queries: `inPosterior(post, θ_cm)` and `posteriorScore(post, θ_cm)` (with a
-  matrix form and a `min_score` override). Interpolates the CI bounds of the CM parameter sets
-  across the CM grid via `LinearCIInterp` and evaluates the bridge against the data profile.
-  `GridCMSample` with `:box_overlap` or `:data_trace_in_box` only; other configurations error.
-- [x] Gates and elbow threshold: `AbstractGate` with `NullGate` (default) and
-  `IdentifiabilityMatchGate` (CI shape must match the data's). The gate is chosen in
-  `buildPosterior`; the result stores `scores` and `gate_pass`, and every read of the
-  posterior (grid scores, weights, acceptance, elbow, interior queries) treats a failing
-  CM parameter set as score 0. `applyGate(post)` reports the gate's result; `elbowThreshold`
-  (from the sorted positive scores) via `min_score = :elbow`; `openSides`.
-  `CMPosteriorResult{I,G}` carries the interpolator and gate types.
-- [x] Documentation site: tiered guide pages, API reference and architecture page under
-  `docs/`; every exported name has a doctest.
-
-### Not implemented
-
-- Interior queries for CM parameter sets that are not a regular grid, and for `:symmetric_trace`.
-- A diagnostic that says where more CM parameter sets are needed for interior queries.
-- The other items under "Future directions" in [PRD.md](PRD.md).
+- [ ] Interior queries for CM parameter sets that are not a regular grid, and for `:symmetric_trace`.
+- [ ] A diagnostic that says where more CM parameter sets are needed for interior queries.
+- [ ] The other items under "Future directions" in [PRD.md](PRD.md).

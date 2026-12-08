@@ -4,10 +4,10 @@ Notes for agents and people changing this repository: the working rules, what is
 
 ## Read first
 
-- [README.md](README.md): project overview and **Implementation Status** (what is built, what remains).
+- [README.md](README.md): project overview and **Roadmap** (what remains).
 - [PRD.md](PRD.md): behavioural specification for every feature — acceptance criteria and edge cases.
 
-Start any feature session by reading the relevant PRD entry and the Implementation Status section of `README.md`.
+Start any feature session by reading the relevant PRD entry and the Roadmap section of `README.md`.
 
 ## Working rules
 
@@ -40,7 +40,7 @@ The human reviews diffs and stages files themselves. Do not run `git add`, `git 
    1. Update PRD.md to include new feature or changes.
 3. Create the feature branch: `git checkout -b feature/<desc>`.
 4. Implement in the feature branch only.
-5. Update [README.md](README.md) Implementation Status when a feature is complete.
+5. Remove the feature from the [README.md](README.md) Roadmap when it is complete.
 6. Trim PRD.md to reflect final implementation before merging.
 7. Tell the human the branch is ready; they will review, stage, and commit.
 
@@ -74,7 +74,7 @@ A feature is complete when **all** of the following are true:
 
 1. **Tests pass:** `julia --project=. -e 'using Pkg; Pkg.test()'` runs green.
 2. **Docstrings written:** Every exported function has a docstring with description, arguments, return value, and at least one example.
-3. **README updated:** Implementation Status marks the feature complete.
+3. **README updated:** the Roadmap no longer lists the feature.
 4. **PRD reflects reality:** If implementation deviated, update the PRD entry.
 5. **No regressions:** Full test suite has no new failures.
 
