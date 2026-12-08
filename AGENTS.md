@@ -92,7 +92,6 @@ Package entrypoint: `src/SmoreFit.jl` — add `include(...)` and update `export`
 
 ### Julia environment
 
-- Always run Julia with `--project=.`
 - Do not edit `Manifest.toml` or add/bump dependencies without explicit approval.
 
 ## What the package does
