@@ -51,10 +51,11 @@ src/posterior.jl          buildPosterior
 src/interior.jl           posteriorScore, inPosterior
 src/gate_elbow.jl         openSides, applyGate, gateScores, gateInterior, elbowThreshold
 test/runtests.jl          whole test suite
-docs/make.jl              docs build; includes docs/tiercheck.jl
-docs/tiercheck.jl         warns when tier blocks are out of order or use an unknown tier
+docs/Project.toml         docs environment: Documenter, DocumenterTiers (the depth selector), OrdinaryDiffEq, SmoreBase, SmoreFit
+docs/make.jl              docs build; tierAssets(@__DIR__) checks the tier blocks and writes the selector's assets
 docs/doctest_setup.jl     the posterior that docstring doctests start from
-docs/src/                 index.md, man/, extend/, api.md, dev/, assets/tiers.{css,js}
+docs/src/                 index.md, man/, extend/, api.md, dev/
+docs/src/assets/          tiers.css, tiers.js: written by tierAssets on every build, git-ignored
 .github/workflows/CI.yml  tests (Julia 1.10, lts, pre) and the docs build and deploy
 ```
 
@@ -70,6 +71,8 @@ docs/src/                 index.md, man/, extend/, api.md, dev/, assets/tiers.{c
 ## Documentation rules
 
 - Pages follow the tier markup in `docs/src/`: `!!! tierbrief`, `!!! tierfull`, the code, `!!! tierdev`, in that order within a section. Never put a code block inside a tier block. No history (dates, decisions, version changes) on the pages.
+- The depth selector comes from DocumenterTiers.jl (<https://github.com/drbergman-lab/DocumenterTiers.jl>), a dependency of the docs environment. `tierAssets(@__DIR__)` in `docs/make.jl` warns when tier blocks are out of order (brief, full, dev) or use an unknown tier name, writes `docs/src/assets/tiers.css` and `tiers.js`, and returns them as the site's assets. Do not add copies of the selector's files to this repository; a change to the selector is made in DocumenterTiers.jl.
+- `docs/src/dev/architecture.md` is hidden from the sidebar below Dev depth by the default `gates` keyword of `tierAssets` (`"dev/architecture" => :dev`). Another Dev-only page needs its own entry in `gates`, passed in `docs/make.jl` together with `"dev/architecture" => :dev`, since passing `gates` replaces the default; without one it shows at every depth.
 - Terms: "complex model (CM)", "surrogate model (SM)", "CM parameter set", "prior range", "confidence interval (CI)", "open" and "bounded" CI sides, "identifiability gate", "elbow threshold". Package names carry ".jl" in prose.
 - Every example runs: `jldoctest` in docstrings, `@example` on guide pages. The quick-start code exists in four places that must stay identical: `docs/doctest_setup.jl`, the `buildPosterior` docstring, `README.md` and `docs/src/index.md`.
 - `docs/src/man/posterior.md` builds the guide example and stores it in `Main.SMOREFIT_DOCS_EXAMPLE`; the other guide pages read it in an `@setup` block. `expandfirst` in `docs/make.jl` makes that page run first.

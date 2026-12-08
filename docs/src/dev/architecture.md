@@ -15,8 +15,8 @@ Where each piece of SmoreFit.jl lives, how one [`buildPosterior`](@ref) call flo
 | `src/interior.jl` | `_requireInteriorSupport`, `posteriorScore`, `inPosterior` |
 | `src/gate_elbow.jl` | `openSides`, `applyGate`, `gateScores`, `_matchShapes`, `gateInterior`, `_profileRange`, `elbowThreshold` |
 | `test/runtests.jl` | the whole test suite, one file |
-| `docs/make.jl` | the docs build; runs `docs/tiercheck.jl` first |
-| `docs/tiercheck.jl` | warns when tier blocks are out of order or use an unknown tier |
+| `docs/Project.toml` | the docs environment: Documenter.jl, DocumenterTiers.jl (the depth selector), OrdinaryDiffEq.jl, SmoreBase.jl, SmoreFit.jl |
+| `docs/make.jl` | the docs build; `tierAssets(@__DIR__)` checks the tier blocks of every page and writes the selector's `docs/src/assets/tiers.css` and `tiers.js` |
 | `docs/doctest_setup.jl` | the small posterior that the docstring doctests start from |
 | `docs/src/` | the pages: `index.md`, `man/`, `extend/`, `api.md`, `dev/` |
 
@@ -77,13 +77,14 @@ julia --project=docs -e 'using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.in
 julia --project=docs docs/make.jl
 ```
 
-Run both from the repository root. `docs/Manifest.toml` and `docs/build/` are git-ignored. On Julia 1.13 the `Pkg.develop` step writes a `[sources]` entry with an absolute path into `docs/Project.toml`; leave it out of commits.
+Run both from the repository root. `docs/Manifest.toml`, `docs/build/`, `docs/src/assets/tiers.css` and `docs/src/assets/tiers.js` are git-ignored. On Julia 1.13 the `Pkg.develop` step writes a `[sources]` entry with an absolute path into `docs/Project.toml`; leave it out of commits.
 
 ### How the docs examples are wired
 
 - **Docstrings.** The `jldoctest` blocks that need a posterior name `docs/doctest_setup.jl` in their `setup = ...`. That file is the example of the `buildPosterior` docstring, of the README's Quick start and of `docs/src/index.md`; the four are kept in step by hand. Each doctest block runs the file again in a fresh module, so its functions compile again: about 2 s per block.
 - **Guide pages.** `docs/src/man/posterior.md` builds the larger example (an `ODESurrogateModel`, 63 CM parameter sets) in visible `@example` blocks. Its last block, hidden, stores the objects in `Main.SMOREFIT_DOCS_EXAMPLE`. The other guide pages and `extend/custom_gate.md` start with an `@setup` block that reads them back, so the fits and profiles run once per build. `expandfirst = ["man/posterior.md"]` in `docs/make.jl` makes that page run before the others; without it they fail with an `UndefVarError`.
-- **Tier selector.** `docs/src/assets/tiers.css` and `tiers.js` are shared by the five Smore docs sites. The second `NAV_GATES` entry in `tiers.js` matches `/dev/architecture`, not `/dev/`, because Documenter deploys the development version of the site under `/dev/`; for the same reason `docs/src/dev/` holds only this page.
+- **Tier selector.** The depth selector comes from DocumenterTiers.jl (<https://github.com/drbergman-lab/DocumenterTiers.jl>), a dependency of the docs environment (`docs/Project.toml`). `tierAssets(@__DIR__)` in `docs/make.jl` checks the tier blocks of every page under `docs/src` and warns when they are out of order (brief, full, dev) or use an unknown tier name; it then writes `docs/src/assets/tiers.css` and `tiers.js` and returns them as the site's assets. Do not add copies of the selector's files to this repository; a change to the selector is made in DocumenterTiers.jl.
+- **Dev-only pages.** This page is hidden from the sidebar below Dev depth by the default `gates` keyword of `tierAssets`, `["dev/architecture" => :dev]`, which hides every sidebar link whose URL contains `/dev/architecture`. A gate names a page, not the `dev` directory: Documenter deploys the development version of the site under `/dev/`, so a gate on `dev` would match every link of that version. Another Dev-only page needs its own entry in `gates`, passed in `docs/make.jl` together with `"dev/architecture" => :dev`, since passing `gates` replaces the default; without one it shows at every depth.
 
 CI builds and deploys the site in the `docs` job of `.github/workflows/CI.yml`, which then also runs `doctest(SmoreFit)`.
 
