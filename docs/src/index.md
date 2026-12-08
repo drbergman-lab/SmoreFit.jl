@@ -24,7 +24,7 @@ pkg> registry add https://github.com/drbergman-lab/BergmanLabRegistry
 pkg> add SmoreBase SmoreFit
 ```
 
-`add Smore` instead installs [Smore.jl](https://github.com/drbergman-lab/Smore.jl), which brings SmoreBase.jl, SmoreFit.jl and SmoreGSA.jl together (`using Smore` loads all three); SmoreFit.jl can also be installed on its own, as above, with [SmoreBase.jl](https://github.com/drbergman-lab/SmoreBase.jl) next to it because SmoreFit.jl works on SmoreBase.jl's types (`using SmoreBase, SmoreFit`).
+`add Smore` instead installs [Smore.jl](https://drbergman-lab.github.io/Smore.jl/stable/), which brings SmoreBase.jl, SmoreFit.jl and SmoreGSA.jl together (`using Smore` loads all three); SmoreFit.jl can also be installed on its own, as above, with [SmoreBase.jl](https://drbergman-lab.github.io/SmoreBase.jl/stable/) next to it because SmoreFit.jl works on SmoreBase.jl's types (`using SmoreBase, SmoreFit`).
 
 ## First example
 

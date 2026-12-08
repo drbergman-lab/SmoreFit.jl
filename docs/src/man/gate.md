@@ -46,7 +46,7 @@ reshapeToGrid(cm_sample, [any(openSides(uq)) for uq in uq_results])
 
     The gate is a property of the posterior. It is chosen once, in `buildPosterior`, stored as `post.gate`, and applied by everything that reads the posterior: `post.accepted`, [`scoreGrid`](@ref), [`posteriorWeights`](@ref), the elbow threshold and [interior queries](interior.md). `post.gate_pass` records which CM parameter sets pass. `post.scores` keeps the bridge's score of every CM parameter set, including those that fail; the scores of the ones that pass are `post.scores[post.gate_pass]`.
 
-    The effect is largest for `:data_trace_in_box`, where a CM parameter set with an open side can score 1.
+    Under `:data_trace_in_box`, `:symmetric_trace` and `box_score = :data_normalized`, a CM parameter set with an open side can score 1 for the width of its box alone; under the default `box_score = :jaccard` the same width lowers the score instead.
 
 ```@example gate
 (post.gate, all(post.gate_pass))          # post was built with the default gate, which passes everything

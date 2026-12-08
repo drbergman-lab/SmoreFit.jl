@@ -1,12 +1,12 @@
 # Interior queries
 
-Ask whether a complex model (CM) point that lies between the CM parameter sets is in the posterior, with [`posteriorScore`](@ref) and [`inPosterior`](@ref). Nothing is simulated or fitted again. The code continues from [Building a posterior](posterior.md), where `sm`, `data`, `uq_results`, `cm_sample` and `post` are built.
+Ask whether a complex model (CM) point that lies between the CM parameter sets is in the posterior, with [`posteriorScore`](@ref) and [`inPosterior`](@ref). The code continues from [Building a posterior](posterior.md), where `sm`, `data`, `uq_results`, `cm_sample` and `post` are built.
 
 !!! tierbrief
-    `posteriorScore(post, θ_cm)` returns the score at any point inside the grid of CM parameter sets, and `inPosterior(post, θ_cm)` compares it with the posterior's threshold.
+    `posteriorScore(post, θ_cm)` returns the score at any point inside the grid of CM parameter sets, and `inPosterior(post, θ_cm)` compares it with the posterior's threshold. Nothing is simulated or fitted again.
 
 !!! tierfull
-    The CM output is known only at the CM parameter sets, so between them the result interpolates. What is interpolated is the confidence-interval (CI) bounds of the surrogate model (SM) parameters: the box of each CM parameter set is known, the box at the query point is read off by interpolating across the CM grid, and that box is scored against the data's profile with the same bridge, box score and gate the posterior was built with. At a CM parameter set, the query reproduces the stored score.
+    The CM output is known only at the CM parameter sets, so between them the result interpolates. What is interpolated is the confidence-interval (CI) bounds of the surrogate model (SM) parameters: the box of each CM parameter set is known, the box at the query point is read off by interpolating across the CM grid, and that box is scored against the data's profile with the same bridge, box score and gate the posterior was built with. At a CM parameter set, the query reproduces the gated score there, the entry of `scoreGrid(post)`: `post.scores` where the CM parameter set passes the gate, and 0 where it fails, whatever `post.scores` holds.
 
     The posterior queried on this page, `final`, is built with the identifiability gate and the elbow threshold, as in [Identifiability gate and elbow threshold](gate.md); `post` has neither.
 
