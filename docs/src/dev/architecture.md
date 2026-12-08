@@ -58,11 +58,7 @@ The three internal functions are not part of SmoreBase.jl's exported interface, 
 - **An interior query at a CM parameter set reproduces its gated score** (`post.scores` where the gate passes, 0 where it fails; not `post.scores` itself). This holds because interior queries take the bridge, box score and gate from `post` (`_consistencyBox(lb, ub, post)`, `gateInterior(post.gate, ...)`). A new setting that affects scores has to be stored on the result and read from there. The test suite checks it for both box bridges, both box scores and the identifiability gate.
 - **An open CI side is stored at the edge of the profile range.** `_profileBox` writes it there; `gateInterior(::IdentifiabilityMatchGate, ...)` recognizes an open side at an interior point by comparing with `_profileRange`. Change one and the other breaks.
 - **Field order of `CMPosteriorResult`.** `buildPosterior` constructs it positionally. Adding, removing or reordering a field changes the constructor and breaks results saved from an earlier version.
-
-!!! tierjournal "2026-07-02 — A local variable named like a SmoreBase.jl function shadows it for the whole function"
-    During the rename of "cohort" to `cm_param_set` (following SmoreBase.jl), a local variable in `buildPosterior` came to be called `n_cm_param_sets`. Julia scopes a local over the whole function body, so the earlier call `n_cm_param_sets(problem.data)` became an `UndefVarError`. The local is now `n_ps`, the name SmoreBase.jl uses for the same quantity.
-
-    Source: `progress.md`, session of 2026-07-02 (file removed 2026-11-12, pull request #18); pull request #9.
+- **No local named like a SmoreBase.jl function.** A local variable shadows a function of the same name for the whole function body, not only after its assignment. `buildPosterior` calls `n_cm_param_sets(problem.data)` and keeps the count of CM parameter sets in `n_ps`; a local named `n_cm_param_sets` there would turn that call into an `UndefVarError`.
 
 ## Tests
 
@@ -92,18 +88,6 @@ Run both from the repository root. `docs/Manifest.toml` and `docs/build/` are gi
 
 CI builds and deploys the site in the `docs` job of `.github/workflows/CI.yml`, which then also runs `doctest(SmoreFit)`.
 
-!!! tierjournal "2026-12-07 — Documentation pass: tiered pages, checked examples"
-    Decided: the docs site moved from a single page with an `@autodocs` dump to tiered guide pages, an API reference, this page and a generated journal; every exported name has a doctest. One guide page builds the shared example and hands it to the others through a global in `Main`, to keep the build to one set of fits.
-
-    Rejected: repeating the fits in a setup file included by every page. It ran the same fits twice (once visibly, once hidden) and kept two copies of the example code.
-
-    Source: branch `feature/docs-pass`, 2026-12-07.
-
-!!! tierjournal "2026-11-12 — progress.md removed"
-    Decided: the session journal `progress.md` and the workflow steps that maintained it were dropped. Its dated entries are the source of most of the journal entries from May and July 2026 on these pages.
-
-    Source: pull request #18, merged 2026-11-12.
-
 ## Where to make a change
 
 | Change | Where |
@@ -114,8 +98,3 @@ CI builds and deploys the site in the `docs` job of `.github/workflows/CI.yml`, 
 | a new stored setting | a field of `CMPosteriorResult` (`src/types/posterior_result.jl`) and the positional constructor call at the end of `buildPosterior` |
 | the data-side fit or profile | `_profileAgainstData` in `src/data_profiles.jl` |
 | interpolation between CM parameter sets | SmoreBase.jl (`src/types/ci_interp.jl` there); SmoreFit.jl only calls `_buildBoundsInterpolant` |
-
-!!! tierjournal "2026-05-19 — Where SmoreFit.jl sits"
-    Decided: SmoreBase.jl fits the SM to CM output and quantifies the uncertainty of the SM parameters; SmoreFit.jl is the step where data enter, and consumes SmoreBase.jl's types rather than defining its own. Implementation was deferred until the SmoreBase.jl pipeline had been validated end to end in SmoreExamples.jl.
-
-    Source: `progress.md`, session of 2026-05-19 (file removed 2026-11-12, pull request #18).

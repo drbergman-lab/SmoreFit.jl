@@ -106,13 +106,6 @@ acceptedGrid(post)
 round.(scoreGrid(post); digits = 2)
 ```
 
-!!! tierjournal "2026-05-22 — The data are a one-parameter-set CMData, paired with CM parameter sets by row"
-    Decided: the data use the existing `CMData` container with a single CM parameter set, so no new type is needed. `uq_results` and the CM parameter sets are paired by row order, as in SmoreGSA.jl's `runSensitivity`.
-
-    Why: a `ProfileLikelihoodResult` does not record its CM parameter set, and SmoreBase.jl cannot attach it, because `CMData` holds only summary statistics and never the CM's input parameters. A struct bundling the two was not added.
-
-    Source: `progress.md`, session of 2026-05-22 (file removed 2026-11-12, pull request #18).
-
 ## Passing an `SMFitProblem` or a matrix
 
 !!! tierbrief
@@ -131,15 +124,6 @@ post_problem.scores == post.scores
 post_matrix = buildPosterior(sm, data, uq_results, cm_sample.params; cm_names = ["division", "death"])
 post_matrix.cm_sample isa GridCMSample
 ```
-
-!!! tierjournal "2026-07-02 — CM parameter names come from the CM sample, not from a CM prior"
-    Decided: `buildPosterior` takes no CM prior. Names default to `cm_sample.names`, with a `cm_names` keyword to override them; the matrix methods pass `cm_names` on to `CMSample`.
-
-    Rejected: keeping the CM prior as an optional override next to `cm_names`. Two keywords for one job, and SmoreFit.jl never used the prior's distributions (SmoreGSA.jl's `runSensitivity` does, and keeps its CM prior).
-
-    Later the same day a length check on `cm_names` was added, after review found that a wrong length would mislabel the posterior without an error.
-
-    Source: `progress.md`, sessions of 2026-07-02; pull request #9.
 
 ## Keywords
 

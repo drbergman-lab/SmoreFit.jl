@@ -95,8 +95,3 @@ posteriorScore(bounded, [0.625 0.125; 0.425 0.225])
 
 !!! tierdev
     `posteriorScore` returns the value of `gateInterior` as the score of the point, without further checks. To keep interior scores consistent with the scores at the CM parameter sets, return either `score` or `0.0`, and make the rule agree with `gateScores` at a CM parameter set.
-
-!!! tierjournal "2026-11-27 — Gates are types with two unexported extension functions"
-    Decided: gates subtype `AbstractGate`; a new gate adds a method of the unexported `SmoreFit.gateScores`, plus `SmoreFit.gateInterior` for interior queries. The gate's type is a parameter of `CMPosteriorResult{I,G}`, next to the interpolator's.
-
-    Source: pull request #20, merged 2026-11-27.

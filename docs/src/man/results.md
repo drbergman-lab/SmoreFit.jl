@@ -92,16 +92,6 @@ acceptedGrid(final)
 round.(scoreGrid(final); digits = 2)
 ```
 
-!!! tierjournal "2026-05-22 — The result keeps the CM sample, so it can be read on the grid"
-    Decided: `CMPosteriorResult` stores the `AbstractCMSample` it was built on, and `acceptedGrid` and `scoreGrid` reshape onto the CM grid. Interpolating to interior CM points needs the same grid structure. The CM sample types were moved from SmoreGSA.jl into SmoreBase.jl at the same time, so that both packages share them.
-
-    Source: `progress.md`, session of 2026-05-22 (file removed 2026-11-12, pull request #18).
-
-!!! tierjournal "2026-07-02 — No stored posterior mode; `min_score` instead of a tolerance"
-    Decided: the `posterior` keyword and field (`:accept` or `:graded`) were removed. They were validated and stored, but no computation read them: `posteriorSamples` always used `accepted` and `posteriorWeights` always used `scores`. The threshold keyword and field were named `min_score`, because a lower value accepts more CM parameter sets, the opposite of what "tolerance" suggests.
-
-    Source: `progress.md`, session of 2026-07-02; pull request #10.
-
 ## What built the posterior
 
 !!! tierbrief
@@ -133,8 +123,3 @@ size(final.lb_table), final.get_bounds
 
 !!! tierdev
     `CMPosteriorResult{I,G}` has the interpolator type and the gate type as parameters. `get_bounds` can be rebuilt from stored fields with the internal `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`. The data-side box and trace are not stored; the internal `SmoreFit._profileBox(post.data_profiles)` and `SmoreFit._profileTrace(post.data_profiles)` recompute them. The struct has no custom `show` method, so displaying a result prints every field.
-
-!!! tierjournal "2026-11-19 — The result records what built it (v0.7.0)"
-    Decided: `CMPosteriorResult` gained `data_problem` and `interp`. Profile settings are not duplicated on the posterior: they are read from the profile results, `post.data_profiles.method` and `post.uq_results[i].method`, which SmoreBase.jl 0.5.2 records. The data-side box and trace are deliberately not stored or made public.
-
-    Source: pull request #19, merged 2026-11-19; `PRD.md`.

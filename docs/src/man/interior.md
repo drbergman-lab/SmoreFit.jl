@@ -98,11 +98,6 @@ end
 !!! tierdev
     The gate enters through `SmoreFit.gateInterior(post.gate, score, lb, ub, post)`, called by `posteriorScore` in `src/interior.jl`. For `IdentifiabilityMatchGate` the profile range is taken from the first CM-side profile result, `post.uq_results[1]`, by `SmoreFit._profileRange` in `src/gate_elbow.jl`. A gate type without a `gateInterior` method makes interior queries throw; see [A custom gate](../extend/custom_gate.md).
 
-!!! tierjournal "2026-11-27 — Interior queries apply the gate, using the edge of the profile range"
-    Decided: at an interior point a side of the interpolated box is open when its bound is at or beyond the edge of the profile range. An open CI bound is stored at the edge of whichever range the profile used, so that is the edge the gate compares against; at a CM parameter set this reproduces the grid score. The range is the SM prior range unless the profiles were run with `ProfileLikelihood(bounds = ...)`. SmoreBase.jl was not changed.
-
-    Source: pull request #20, merged 2026-11-27.
-
 ## CM sampling density
 
 !!! tierbrief
@@ -120,10 +115,3 @@ coarse = buildPosterior(sm, data, uq_results[keep],
 left_out = cm_sample.params[.!keep, :]
 maximum(abs.(posteriorScore(coarse, left_out) .- post.scores[.!keep]))   # largest error at a left-out CM parameter set
 ```
-
-!!! tierjournal "2026-05-24 — Interior queries by interpolating CI bounds; refinement diagnostic left for later"
-    Decided: interior CM points are scored by interpolating the per-CM-parameter-set CI bounds across the CM grid and running the bridge on the interpolated box, for a grid layout and the two bridges that need only the CM-side box.
-
-    Open: a refinement diagnostic that reports, per grid edge, how far the bound moves relative to the CI width (and a curvature variant for axes with three or more points), so that users can add CM parameter sets where flagged. Also open: interpolating the whole profile curve instead of only its two bounds.
-
-    Source: commit `7395c0c` (2026-05-24); `PRD.md`, "Future directions".

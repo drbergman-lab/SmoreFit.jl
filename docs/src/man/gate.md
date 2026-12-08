@@ -136,10 +136,3 @@ acceptedGrid(final)
 ```@example gate
 posteriorSamples(final)        # division, death
 ```
-
-!!! tierjournal "2026-11-27 — Gate and elbow threshold moved into the package (v0.8.0)"
-    Decided: the two score filters prototyped for the bridge paper became part of `buildPosterior`, so the paper notebook calls the package instead of a script. The definitions were copied from the prototype unchanged. The gate lives on the posterior, chosen once; the result stores the bridge's scores and a pass mask rather than zeroed scores, and everything that reads scores along the CM grid treats a failing CM parameter set as 0. `min_score = :elbow` stores the resolved threshold, so `inPosterior` uses it by default.
-
-    Rejected: an `applyGate` method that takes a new score vector. Scores computed outside the package are gated by indexing with `post.gate_pass`.
-
-    Source: pull request #20, merged 2026-11-27.

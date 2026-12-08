@@ -35,14 +35,7 @@ i = findfirst(==([0.6, 0.1]), eachrow(cm_sample.params))   # the CM parameter se
 ```
 
 !!! tierdev
-    The box and the trace of a profile result are computed by the internal functions `SmoreFit._profileBox` and `SmoreFit._profileTrace` in `src/bridge.jl`. `_profileBox` takes the edge of the profile range from the first and last entries of `ProfileCurve.profile_values`, so it relies on SmoreBase.jl sweeping each profile over the whole profile range.
-
-!!! tierjournal "2026-05-22 — Marginal CIs from SmoreBase.jl; an open side ends at the edge of the swept range"
-    Decided: the regions are built from SmoreBase.jl's `ProfileCurve.ci_lower` and `ci_upper` as they are, which use a χ² threshold with one degree of freedom per profile. Thresholds are not recomputed here. A `nothing` bound becomes the edge of the swept range rather than ±Inf, so that the prior still bounds a direction in which the SM parameter is not identified.
-
-    Rejected: the MATLAB SMoRe ParS choice of a χ² threshold with as many degrees of freedom as SM parameters, applied to one-dimensional profiles. A joint cutoff applied to a profile in which one SM parameter is held fixed is not a valid confidence statement.
-
-    Source: `progress.md`, session of 2026-05-22 (file removed 2026-11-12, pull request #18); `PRD.md`.
+    The box and the trace of a profile result are computed by the internal functions `SmoreFit._profileBox` and `SmoreFit._profileTrace` in `src/bridge.jl`. `_profileBox` takes the edge of the profile range from the first and last entries of `ProfileCurve.profile_values`, so it relies on SmoreBase.jl sweeping each profile over the whole profile range. Both take the CI from SmoreBase.jl as it is: `_profileBox` reads `ProfileCurve.ci_lower` and `ci_upper`, and `_profileTrace` keeps the points at or above `ProfileCurve.threshold`. SmoreFit.jl computes no CI threshold of its own, so the definition of a CI is changed in SmoreBase.jl.
 
 ## The three bridges
 
@@ -71,15 +64,6 @@ round.(scoreGrid(trace); digits = 2)
 symmetric = buildPosterior(sm, data, uq_results, cm_sample; bridge = :symmetric_trace)
 round.(scoreGrid(symmetric); digits = 2)
 ```
-
-!!! tierjournal "2026-05-22 — Three bridges"
-    Decided: one `bridge` keyword with three values, `:box_overlap`, `:data_trace_in_box` (the `all_profiles` method of MATLAB SMoRe ParS) and `:symmetric_trace`.
-
-    Rejected: porting the six `acceptance_method` variants of MATLAB SMoRe ParS's `acceptSampledABMParameters.m` as they were.
-
-    Open: a trace fraction depends on how the profile points are spaced, so the graded value is a proxy. The session notes name an arc-length (Jacobian-weighted) integral along the trace as the principled replacement, and a distance between the two traces as a further idea; neither is built.
-
-    Source: `progress.md`, session of 2026-05-22 (file removed 2026-11-12, pull request #18); `PRD.md`, "Future directions".
 
 ## Box score
 
@@ -111,10 +95,3 @@ round.(scoreGrid(post); digits = 2)      # the default, box_score = :jaccard
 
 !!! tierdev
     The scores are `SmoreFit._boxJaccardScore` and `SmoreFit._boxOverlapScore` in `src/bridge.jl`. The Jaccard score is computed as `1 / (V_cm/V_∩ + V_data/V_∩ − 1)` from per-dimension width ratios, so that many SM parameters or extreme widths cannot underflow or overflow it into `NaN`; a ratio that overflows gives 0. `_boxOverlapScore` treats a zero-width data dimension as a point: factor 1 if the CM box contains it, score 0 otherwise. The result stores the choice as `post.box_score`, and interior queries read it from there.
-
-!!! tierjournal "2026-11-12 — Jaccard box score added (v0.5.1), then made the default (v0.6.0)"
-    Problem: the data-normalized score is not symmetric, although the README and docstrings of the time said it was, and it gives a CM box that contains the data box a score of 1.0 however large that box is. Open CIs make this common, because an open side is stretched to the edge of the swept range. In the Tier 1 study for the bridge paper, all 27 false accepts with an open CI scored 1.0; as Jaccard they score at most 0.006, and the bridge's rank agreement with both ground truths goes from negative to 0.74–0.93.
-
-    Decided: v0.5.1 added `box_score` with `:jaccard` and `:data_normalized`, kept the data-normalized default and warned once that it would change. v0.6.0 made `:jaccard` the default and removed the warning. SmoreFit.jl's own zero-width-CI warning from v0.5.1 was removed in v0.6.0, because SmoreBase.jl 0.5.1 warns at the source.
-
-    Source: pull requests #16 and #17, both merged 2026-11-12.
