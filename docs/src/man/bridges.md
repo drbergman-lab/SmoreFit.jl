@@ -35,7 +35,7 @@ i = findfirst(==([0.6, 0.1]), eachrow(cm_sample.params))   # the CM parameter se
 ```
 
 !!! tierdev
-    The box and the trace of a profile result are computed by the internal functions `SmoreFit._profileBox` and `SmoreFit._profileTrace` in `src/bridge.jl`. `_profileBox` takes the edge of the profile range from the first and last entries of `ProfileCurve.profile_values`, so it relies on SmoreBase.jl sweeping each profile over the whole profile range. Both take the CI from SmoreBase.jl as it is: `_profileBox` reads `ProfileCurve.ci_lower` and `ci_upper`, and `_profileTrace` keeps the points at or above `ProfileCurve.threshold`. SmoreFit.jl computes no CI threshold of its own, so the definition of a CI is changed in SmoreBase.jl.
+    The box and the trace of a profile result are computed by the internal functions `SmoreFit._profileBox` and `SmoreFit._profileTrace` in `src/bridge.jl`. `_profileBox` takes the edge of the profile range from the first and last entries of `ProfileCurve.profile_values`, so it relies on SmoreBase.jl sweeping each profile over the whole profile range. Both take the CI from SmoreBase.jl as it is: `_profileBox` reads `ProfileCurve.ci_lower` and `ci_upper`, and `_profileTrace` keeps the points at or above `ProfileCurve.threshold`. SmoreFit.jl computes no CI threshold of its own, so a change to how a CI is defined belongs in SmoreBase.jl.
 
 ## The three bridges
 
