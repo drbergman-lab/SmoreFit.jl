@@ -1,7 +1,6 @@
 using SmoreFit
 using Documenter
-
-include("tiercheck.jl")   # warns when tier blocks are out of order or use an unknown tier
+using DocumenterTiers
 
 DocMeta.setdocmeta!(SmoreFit, :DocTestSetup, :(using SmoreFit); recursive=true)
 
@@ -15,7 +14,7 @@ makedocs(;
     format=Documenter.HTML(;
         canonical="https://drbergman-lab.github.io/SmoreFit.jl",
         edit_link="main",
-        assets=["assets/tiers.css", "assets/tiers.js"],
+        assets=tierAssets(@__DIR__),   # also checks the tier blocks of every page
     ),
     pages=[
         "Home" => "index.md",

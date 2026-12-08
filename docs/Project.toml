@@ -1,8 +1,10 @@
 [deps]
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+DocumenterTiers = "54fc3e36-1020-4da9-ba54-00810620a75a"
 OrdinaryDiffEq = "1dea7af3-3e70-54e6-95c3-0bf5283fa5ed"
 SmoreBase = "5c232813-7b28-4e6f-a96c-e027eca8fd3b"
 SmoreFit = "3e3f2270-f616-47a3-a2d7-3d5e12f50e92"
 
 [compat]
 Documenter = "1.17.0"
+DocumenterTiers = "0.1"

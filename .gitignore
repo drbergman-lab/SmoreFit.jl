@@ -7,3 +7,7 @@
 
 .DS_Store
 .vscode/
+
+# Written by DocumenterTiers.jl when the docs are built
+/docs/src/assets/tiers.css
+/docs/src/assets/tiers.js
