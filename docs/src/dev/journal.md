@@ -9,7 +9,7 @@ Decided: the docs site moved from a single page with an `@autodocs` dump to tier
 
 Rejected: repeating the fits in a setup file included by every page. It ran the same fits twice (once visibly, once hidden) and kept two copies of the example code.
 
-Source: branch `feature/docs-pass`; `HANDOFF_docs_pass.md` in the Smore.jl repository, 2026-12-07.
+Source: branch `feature/docs-pass`, 2026-12-07.
 
 *From [`dev/architecture.md`](architecture.md)*
 
@@ -49,7 +49,7 @@ Source: pull request #19, merged 2026-11-19; `PRD.md`.
 
 ## 2026-11-12 — progress.md removed
 
-Decided: the session journal `progress.md` and the workflow steps that maintained it were dropped. Its dated entries are the source of the journal entries from May and July 2026 on these pages.
+Decided: the session journal `progress.md` and the workflow steps that maintained it were dropped. Its dated entries are the source of most of the journal entries from May and July 2026 on these pages.
 
 Source: pull request #18, merged 2026-11-12.
 

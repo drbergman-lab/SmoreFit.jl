@@ -55,7 +55,7 @@ The three internal functions are not part of SmoreBase.jl's exported interface, 
 - **Row alignment.** Entry `i` of `uq_results`, `scores`, `gate_pass` and `accepted`, and row `i` of `cm_sample.params`, `lb_table` and `ub_table`, all describe the same CM parameter set. Nothing checks this beyond the lengths; breaking it mislabels the posterior without an error.
 - **`accepted == gate_pass .& (scores .> min_score)`.** Stored, not recomputed, so anything that changes one of the three after construction has to change `accepted` as well.
 - **`scores` is never zeroed.** It holds the bridge's score, also for CM parameter sets that fail the gate. Every read that needs gated scores goes through `_gatedScores` (`src/types/posterior_result.jl`). Code that reads `post.scores` directly sees the scores before gating.
-- **An interior query at a CM parameter set reproduces its stored score.** This holds because interior queries take the bridge, box score and gate from `post` (`_consistencyBox(lb, ub, post)`, `gateInterior(post.gate, ...)`). A new setting that affects scores has to be stored on the result and read from there. The test suite checks it for both box bridges, both box scores and the identifiability gate.
+- **An interior query at a CM parameter set reproduces its gated score** (`post.scores` where the gate passes, 0 where it fails; not `post.scores` itself). This holds because interior queries take the bridge, box score and gate from `post` (`_consistencyBox(lb, ub, post)`, `gateInterior(post.gate, ...)`). A new setting that affects scores has to be stored on the result and read from there. The test suite checks it for both box bridges, both box scores and the identifiability gate.
 - **An open CI side is stored at the edge of the profile range.** `_profileBox` writes it there; `gateInterior(::IdentifiabilityMatchGate, ...)` recognizes an open side at an interior point by comparing with `_profileRange`. Change one and the other breaks.
 - **Field order of `CMPosteriorResult`.** `buildPosterior` constructs it positionally. Adding, removing or reordering a field changes the constructor and breaks results saved from an earlier version.
 
@@ -85,7 +85,7 @@ Run both from the repository root. `docs/Manifest.toml` and `docs/build/` are gi
 
 ### How the docs examples are wired
 
-- **Docstrings.** The `jldoctest` blocks that need a posterior name `docs/doctest_setup.jl` in their `setup = ...`. That file is the example of the `buildPosterior` docstring, of the README's Quick start and of `docs/src/index.md`; the four are kept in step by hand. Each doctest block runs the file again, which takes well under a second once compiled.
+- **Docstrings.** The `jldoctest` blocks that need a posterior name `docs/doctest_setup.jl` in their `setup = ...`. That file is the example of the `buildPosterior` docstring, of the README's Quick start and of `docs/src/index.md`; the four are kept in step by hand. Each doctest block runs the file again in a fresh module, so its functions compile again: about 2 s per block.
 - **Guide pages.** `docs/src/man/posterior.md` builds the larger example (an `ODESurrogateModel`, 63 CM parameter sets) in visible `@example` blocks. Its last block, hidden, stores the objects in `Main.SMOREFIT_DOCS_EXAMPLE`. The other guide pages and `extend/custom_gate.md` start with an `@setup` block that reads them back, so the fits and profiles run once per build. `expandfirst = ["man/posterior.md"]` in `docs/make.jl` makes that page run before the others; without it they fail with an `UndefVarError`.
 - **Journal.** `docs/journal.jl` rewrites `docs/src/dev/journal.md` from the `!!! tierjournal` blocks on every build. Edit the blocks, not that file, and commit the regenerated file.
 - **Tier selector.** `docs/src/assets/tiers.css` and `tiers.js` are shared by the five Smore docs sites. The second `NAV_GATES` entry in `tiers.js` matches `/dev/architecture`, not `/dev/`, because Documenter deploys the development version of the site under `/dev/`; for the same reason `docs/src/dev/` holds only this page and the journal.
@@ -97,10 +97,10 @@ CI builds and deploys the site in the `docs` job of `.github/workflows/CI.yml`, 
 
     Rejected: repeating the fits in a setup file included by every page. It ran the same fits twice (once visibly, once hidden) and kept two copies of the example code.
 
-    Source: branch `feature/docs-pass`; `HANDOFF_docs_pass.md` in the Smore.jl repository, 2026-12-07.
+    Source: branch `feature/docs-pass`, 2026-12-07.
 
 !!! tierjournal "2026-11-12 — progress.md removed"
-    Decided: the session journal `progress.md` and the workflow steps that maintained it were dropped. Its dated entries are the source of the journal entries from May and July 2026 on these pages.
+    Decided: the session journal `progress.md` and the workflow steps that maintained it were dropped. Its dated entries are the source of most of the journal entries from May and July 2026 on these pages.
 
     Source: pull request #18, merged 2026-11-12.
 
