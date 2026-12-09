@@ -51,7 +51,9 @@ jobs:
                   url = "https://github.com/drbergman-lab/BergmanLabRegistry.git",
               ),
           ]
-          CompatHelper.main(; registries)
+          # "" is the package; "docs" is the documentation environment, the only
+          # place DocumenterTiers.jl is a dependency.
+          CompatHelper.main(; registries, subdirs = ["", "docs"])
         shell: julia --color=yes {0}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

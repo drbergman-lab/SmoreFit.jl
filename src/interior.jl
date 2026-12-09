@@ -30,20 +30,40 @@ _consistencyBox(cm_lo, cm_hi, post::CMPosteriorResult) =
     posteriorScore(post::CMPosteriorResult, θ_cm::AbstractVector) -> Float64
     posteriorScore(post::CMPosteriorResult, queries::AbstractMatrix) -> Vector{Float64}
 
-Consistency score at one or more interior CM parameter points, using the same bridge (and,
-for `:box_overlap`, the same `box_score`) and the same gate (`post.gate`) that produced
-`post`; a point that fails the gate scores 0. The CM-side SM-parameter CI bounds are interpolated across the CM grid; the data-side
-profile (`post.data_profiles`) is unchanged.
+Return the consistency score at a CM point that need not be one of the CM parameter sets.
 
-`queries[k, :]` is the k-th query point; the vector form is one query.
+The CI bounds of the CM parameter sets are interpolated to `θ_cm` across the CM grid
+(`post.get_bounds`), and the interpolated box is scored against the data's profile with the
+settings `post` was built with: the same bridge, the same `box_score` and the same gate. A
+point that fails the gate scores 0. At a CM parameter set the result reproduces its stored score
+(`scoreGrid(post)` there).
 
-Requires `post.cm_sample isa GridCMSample` and `post.bridge in (:box_overlap, :data_trace_in_box)`.
+`θ_cm` holds one value per CM parameter, in the order of `post.cm_names`. In the matrix form
+`queries[k, :]` is the `k`-th point and the result has one score per row.
 
-# Example
-```julia
-post = buildPosterior(sm, data, uq_results, cm_params)   # cm_params a regular grid
-posteriorScore(post, [θ1, θ2])
-posteriorScore(post, [θ1_a θ2_a; θ1_b θ2_b])   # batch
+Available when `post.cm_sample` is a `GridCMSample` and `post.bridge` is `:box_overlap` or
+`:data_trace_in_box`, for points inside the range of the grid.
+
+# Throws
+- `ArgumentError` for any other layout, for `:symmetric_trace`, and for a gate type without a
+  [`SmoreFit.gateInterior`](@ref) method.
+- `BoundsError` for a point outside the range of the CM grid.
+
+# Examples
+`post` is the posterior built in the [`buildPosterior`](@ref) example, on a grid of division
+rates `0.5, 0.6, 0.7` and death rates `0.0, 0.1, 0.2`.
+
+```jldoctest; setup = :(using SmoreFit; include(joinpath(pkgdir(SmoreFit), "docs", "doctest_setup.jl")))
+julia> posteriorScore(post, [0.6, 0.1]) == post.scores[5]    # at a CM parameter set
+true
+
+julia> posteriorScore(post, [0.65, 0.15]) > 0                # between CM parameter sets
+true
+
+julia> posteriorScore(post, [0.65 0.15; 0.6 0.2]) .> 0       # two points at once
+2-element BitVector:
+ 1
+ 0
 ```
 """
 function posteriorScore(post::CMPosteriorResult, θ_cm::AbstractVector)
@@ -67,16 +87,30 @@ end
     inPosterior(post::CMPosteriorResult, θ_cm::AbstractVector; min_score = post.min_score) -> Bool
     inPosterior(post::CMPosteriorResult, queries::AbstractMatrix; min_score = post.min_score) -> BitVector
 
-Is the interior CM parameter point in the posterior? Equivalent to `posteriorScore(post, …) >
-min_score`, defaulting to `post.min_score`.
+Return whether a CM point that need not be one of the CM parameter sets is in the posterior:
+`posteriorScore(post, θ_cm) > min_score`. In the matrix form `queries[k, :]` is the `k`-th
+point and the result has one entry per row.
 
-Requires `post.cm_sample isa GridCMSample` and `post.bridge in (:box_overlap, :data_trace_in_box)`.
+# Keyword arguments
+- `min_score::Real = post.min_score`: the threshold. The default is the one `post` was built
+  with, which is the elbow threshold if `buildPosterior` was called with `min_score = :elbow`.
 
-# Example
-```julia
-post = buildPosterior(sm, data, uq_results, cm_params)   # cm_params a regular grid
-inPosterior(post, [θ1, θ2])
-inPosterior(post, queries; min_score = 0.05)
+Available under the same conditions as [`posteriorScore`](@ref), and throws the same errors.
+
+# Examples
+`post` is the posterior built in the [`buildPosterior`](@ref) example.
+
+```jldoctest; setup = :(using SmoreFit; include(joinpath(pkgdir(SmoreFit), "docs", "doctest_setup.jl")))
+julia> inPosterior(post, [0.65, 0.15])
+true
+
+julia> inPosterior(post, [0.65 0.15; 0.6 0.2])
+2-element BitVector:
+ 1
+ 0
+
+julia> inPosterior(post, [0.65, 0.15]; min_score = 0.9)
+false
 ```
 """
 function inPosterior(

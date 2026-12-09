@@ -1,70 +1,91 @@
 """
-    CMPosteriorResult
+    CMPosteriorResult{I<:AbstractCIInterpolator,G<:AbstractGate}
 
-Result of [`buildPosterior`](@ref): which CM param_sets are consistent with the
-real-world data, scored by the chosen bridge method.
+The posterior on CM parameters returned by [`buildPosterior`](@ref): for every CM parameter
+set, its consistency score with the data, whether it passes the gate, and whether it is
+accepted, together with everything that produced those three.
 
-Both a hard accept/reject set (`accepted`) and the continuous `scores` are always stored,
-together with which CM param_sets pass the gate (`gate_pass`); which view to use is a choice made at read time via [`posteriorSamples`](@ref) (accept/reject) or
-[`posteriorWeights`](@ref) (graded). Because `cm_sample` is retained (with its grid `axes` for a
-`GridCMSample`), acceptance and scores can be reshaped back onto the CM grid via
-[`acceptedGrid`](@ref) / [`scoreGrid`](@ref).
-
-For grid-aware results, the per-cm_param_set SM-parameter CI tables (`lb_table`, `ub_table`) and a
-prebuilt CM-grid bounds interpolator (`get_bounds`) are stored so that interior CM points (not
-among the cm_param_sets) can be queried via [`inPosterior`](@ref) and [`posteriorScore`](@ref). The full
-`uq_results` are also retained for inspection and any future re-analysis.
-
-The result also records what built it: the data-side problem (`data_problem`), both sides'
-profile settings (`data_profiles.method` and each `uq_results[i].method`), the bridge
-settings (`bridge`, `box_score`, `gate`, `min_score`) and the interpolation method (`interp`).
+Build one with [`buildPosterior`](@ref). The type has no compact display: showing one prints
+every field, all profiles included, so end a REPL line that returns one with `;`.
 
 # Fields
-- `cm_sample` — CM parameter points (`AbstractCMSample`), row-aligned with `accepted`/`scores`/`gate_pass`
-- `cm_names` — CM parameter names (defaults from `cm_sample.names`; override via `buildPosterior`'s `cm_names` kwarg)
-- `accepted` — `BitVector`; `true` where the cm_param_set passes the gate and its score exceeds
-  `min_score`: `gate_pass .& (scores .> min_score)`
-- `scores` — the bridge's consistency score per cm_param_set, in `[0, 1]`. A cm_param_set that
-  fails the gate is treated as score 0 wherever a score is used ([`scoreGrid`](@ref),
-  [`posteriorWeights`](@ref), `accepted`, the elbow); `gate_pass` says which ones those are
-- `bridge` — the bridge method used (`:box_overlap`, `:data_trace_in_box`, `:symmetric_trace`)
-- `min_score` — threshold used for `accepted`; default for interior queries. When
-  `buildPosterior` was called with `min_score = :elbow`, this is the resulting τ_elbow
-- `data_problem` — the `SMFitProblem` (`sm`, real `data`, SM `prior`, `loss`) that the SM was
-  fitted and profiled against on the data side; for the `(sm, data, …)` methods, the problem
-  they build internally
-- `data_profiles` — the SM profile likelihood computed against the real data. Its `method`
-  field holds the data-side profile settings (`buildPosterior`'s `profile_options`), and
-  `data_profiles.fit_result.initial_parameters` is the data fit's starting point (`p0`)
-- `uq_results` — the CM param_sets' profiles, one per row of `cm_sample.params`. Each
-  `uq_results[i].method` holds the CM-side profile settings it was computed with
-- `lb_table`, `ub_table` — `[n_cm_param_sets × n_sm_params]` per-cm_param_set SM-parameter CI lower/upper bounds
-  derived from `uq_results` (with `nothing` falling back to the edge of the prior range,
-  matching the `:box_overlap` bridge)
-- `interp` — the `AbstractCIInterpolator` used to build `get_bounds` (stored for every layout)
-- `get_bounds` — callable `θ_cm -> (lb, ub)` interpolating the CI tables across the CM grid
-  (a `SmoreBase.CIBoundsInterpolant`); `nothing` for non-grid layouts. It can be rebuilt from
-  the stored fields: `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table,
-  post.ub_table, post.interp)`
-- `box_score` — how the `:box_overlap` bridge scores box overlap, as passed to
-  `buildPosterior`: `:jaccard` (overlap volume ÷ union volume; the default) or
-  `:data_normalized` (overlap volume ÷ data-box volume). Interior queries reuse it, so they
-  reproduce the stored `scores`. Recorded for every bridge but only consulted by `:box_overlap`.
-- `gate` — the [`AbstractGate`](@ref) of this posterior ([`NullGate`](@ref) when none was
-  asked for). It is chosen once, in `buildPosterior`; interior queries
-  ([`posteriorScore`](@ref), [`inPosterior`](@ref)) and [`applyGate`](@ref) use it
-- `gate_pass` — `BitVector`; `true` where the cm_param_set passes `gate` (all `true` under
-  [`NullGate`](@ref))
+One entry per CM parameter set, in the row order of `cm_sample.params`:
+- `scores::Vector{Float64}`: the bridge's consistency score, in `[0, 1]`. A CM parameter set
+  that fails the gate keeps its bridge score here; it counts as score 0 wherever a score is
+  used ([`scoreGrid`](@ref), [`posteriorWeights`](@ref), `accepted`, the elbow threshold).
+- `gate_pass::BitVector`: `true` where the CM parameter set passes `gate` (all `true` under
+  [`NullGate`](@ref)).
+- `accepted::BitVector`: `gate_pass .& (scores .> min_score)`.
+- `uq_results::Vector{ProfileLikelihoodResult}`: the CM-side profiles passed to
+  `buildPosterior`. Each `uq_results[i].method` holds the profile settings it was computed
+  with.
 
-The interpolator and the gate are type parameters: `CMPosteriorResult{I,G}` with
-`I <: AbstractCIInterpolator` and `G <: AbstractGate`.
+The CM parameter sets:
+- `cm_sample::AbstractCMSample`: the CM parameter sets, one per row of `cm_sample.params`. A
+  `GridCMSample` also carries the grid `axes`.
+- `cm_names::Vector{String}`: the CM parameter names.
 
-The data-side SM-parameter box and trace that the bridges compared against are not stored;
-they are `SmoreFit._profileBox(post.data_profiles)` and `SmoreFit._profileTrace(post.data_profiles)`.
+The settings `buildPosterior` was called with:
+- `bridge::Symbol`: `:box_overlap`, `:data_trace_in_box` or `:symmetric_trace`.
+- `box_score::Symbol`: `:jaccard` or `:data_normalized`. Stored for every bridge and used only
+  by `:box_overlap`; interior queries reuse it.
+- `gate::G`: the posterior's [`AbstractGate`](@ref) ([`NullGate`](@ref) when none was asked
+  for). Interior queries and [`applyGate`](@ref) use it.
+- `min_score::Float64`: the threshold used for `accepted`, and the default threshold of
+  [`inPosterior`](@ref). When `buildPosterior` was called with `min_score = :elbow`, this is
+  the resulting elbow threshold.
+- `interp::I`: the `AbstractCIInterpolator` passed as `interp` (stored for every layout).
 
-# See also
-[`posteriorSamples`](@ref), [`posteriorWeights`](@ref), [`acceptedGrid`](@ref),
-[`scoreGrid`](@ref), [`inPosterior`](@ref), [`posteriorScore`](@ref).
+The data side:
+- `data_problem::SMFitProblem`: the problem (`sm`, `data`, SM `prior`, `loss`) that the SM was
+  fitted to and profiled against; for the `(sm, data, ...)` methods, the problem they build.
+- `data_profiles::ProfileLikelihoodResult`: the SM profiled against the data.
+  `data_profiles.method` holds the settings (`buildPosterior`'s `profile_options`), and
+  `data_profiles.fit_result.initial_parameters` the starting values of the data fit (`p0`).
+
+For interior queries:
+- `lb_table`, `ub_table`: `Matrix{Float64}`, `[n_cm_param_sets × n_sm_params]`, the lower and
+  upper CI bounds of each CM parameter set. An open side holds the edge of the profile range
+  (see [`IdentifiabilityMatchGate`](@ref)).
+- `get_bounds`: a callable `θ_cm -> (lb, ub)` that interpolates the two tables across the CM
+  grid (a `SmoreBase.CIBoundsInterpolant`) when `cm_sample` is a `GridCMSample`; `nothing` for
+  any other layout.
+
+# Reading the posterior
+`accepted`, `scores`, `gate_pass` and `min_score` are fields, read as `post.accepted` and so
+on. The functions [`posteriorSamples`](@ref), [`posteriorWeights`](@ref),
+[`acceptedGrid`](@ref) and [`scoreGrid`](@ref) give the views built from them, and
+[`posteriorScore`](@ref) and [`inPosterior`](@ref) answer for CM points between the CM
+parameter sets.
+
+# Examples
+`post` is the posterior built in the [`buildPosterior`](@ref) example.
+
+```jldoctest; setup = :(using SmoreFit; include(joinpath(pkgdir(SmoreFit), "docs", "doctest_setup.jl")))
+julia> typeof(post)
+CMPosteriorResult{LinearCIInterp, NullGate}
+
+julia> post.cm_names
+2-element Vector{String}:
+ "division"
+ "death"
+
+julia> findall(post.accepted)      # rows of post.cm_sample.params
+3-element Vector{Int64}:
+ 1
+ 5
+ 9
+
+julia> (post.bridge, post.box_score, post.min_score)
+(:box_overlap, :jaccard, 0.0)
+```
+
+!!! tierdev
+    `get_bounds` can be rebuilt from stored fields:
+    `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`.
+    The data-side box and trace that the bridges compare against are not stored; they are
+    `SmoreFit._profileBox(post.data_profiles)` and `SmoreFit._profileTrace(post.data_profiles)`.
+    All three are internal functions.
 """
 struct CMPosteriorResult{I<:AbstractCIInterpolator,G<:AbstractGate}
     cm_sample      :: AbstractCMSample
@@ -90,30 +111,53 @@ end
 _gatedScores(r::CMPosteriorResult) = ifelse.(r.gate_pass, r.scores, 0.0)
 
 """
-    posteriorSamples(r::CMPosteriorResult) -> Matrix
+    posteriorSamples(post::CMPosteriorResult) -> Matrix{Float64}
 
-The accepted CM parameter sets, `[n_accepted × n_cm_params]` — the posterior as a uniform
-sample set over CM parameter space.
+Return the accepted CM parameter sets, one per row: the rows of `post.cm_sample.params` where
+`post.accepted` is `true`, as `[n_accepted × n_cm_params]`. This is the posterior as an
+unweighted set of CM parameter sets; the columns are named by `post.cm_names`.
 
-# Example
-```julia
-post    = buildPosterior(sm, data, uq_results, cm_params)
-samples = posteriorSamples(post)   # rows are CM parameter vectors consistent with the data
+# Examples
+`post` is the posterior built in the [`buildPosterior`](@ref) example.
+
+```jldoctest; setup = :(using SmoreFit; include(joinpath(pkgdir(SmoreFit), "docs", "doctest_setup.jl")))
+julia> posteriorSamples(post)
+3×2 Matrix{Float64}:
+ 0.5  0.0
+ 0.6  0.1
+ 0.7  0.2
 ```
 """
 posteriorSamples(r::CMPosteriorResult) = r.cm_sample.params[r.accepted, :]
 
 """
-    posteriorWeights(r::CMPosteriorResult) -> Vector{Float64}
+    posteriorWeights(post::CMPosteriorResult) -> Vector{Float64}
 
-Consistency scores normalized to sum to one — a simple graded posterior (discrete
-distribution) over the CM param_sets. A CM param_set that fails the gate has weight 0. All-zero
-if no CM param_set is consistent.
+Return one weight per CM parameter set: the scores, with 0 where a CM parameter set fails the
+gate, divided by their sum. This is the posterior as a discrete distribution over the CM
+parameter sets, in the row order of `post.cm_sample.params`.
 
-# Example
-```julia
-post = buildPosterior(sm, data, uq_results, cm_params)
-w    = posteriorWeights(post)   # weight per cm_param_set, sums to 1
+The weights do not depend on `post.min_score`: a CM parameter set that passes the gate has a
+positive weight whenever its score is positive. If no CM parameter set has a positive score,
+every weight is 0.
+
+# Examples
+`post` is the posterior built in the [`buildPosterior`](@ref) example.
+
+```jldoctest; setup = :(using SmoreFit; include(joinpath(pkgdir(SmoreFit), "docs", "doctest_setup.jl")))
+julia> w = posteriorWeights(post);
+
+julia> sum(w) ≈ 1
+true
+
+julia> findall(w .> 0)
+3-element Vector{Int64}:
+ 1
+ 5
+ 9
+
+julia> argmax(w)                   # the CM parameter set that generated the data
+5
 ```
 """
 function posteriorWeights(r::CMPosteriorResult)
@@ -124,28 +168,53 @@ function posteriorWeights(r::CMPosteriorResult)
 end
 
 """
-    acceptedGrid(r::CMPosteriorResult) -> Array{Bool}
+    acceptedGrid(post::CMPosteriorResult) -> Array{Bool}
 
-Reshape `accepted` onto the CM parameter grid. Requires a `GridCMSample` layout.
+Return `post.accepted` arranged on the CM parameter grid: an array of size
+`length.(post.cm_sample.axes)` whose entry `[i, j, ...]` belongs to the CM parameter set with
+values `axes[1][i]`, `axes[2][j]`, ... .
 
-# Example
-```julia
-post = buildPosterior(sm, data, uq_results, cm_params)   # cm_params a regular grid
-acceptedGrid(post)   # Bool array of size length.(cm_sample.axes)
+Defined when `post.cm_sample` is a `GridCMSample`; any other layout throws an error.
+
+# Examples
+`post` is the posterior built in the [`buildPosterior`](@ref) example; rows are the three
+division rates, columns the three death rates.
+
+```jldoctest; setup = :(using SmoreFit; include(joinpath(pkgdir(SmoreFit), "docs", "doctest_setup.jl")))
+julia> acceptedGrid(post)
+3×3 Matrix{Bool}:
+ 1  0  0
+ 0  1  0
+ 0  0  1
 ```
 """
 acceptedGrid(r::CMPosteriorResult) = reshapeToGrid(r.cm_sample, r.accepted)
 
 """
-    scoreGrid(r::CMPosteriorResult) -> Array{Float64}
+    scoreGrid(post::CMPosteriorResult) -> Array{Float64}
 
-Reshape the scores onto the CM parameter grid, with 0 where a CM param_set fails the gate.
-Requires a `GridCMSample` layout.
+Return the scores arranged on the CM parameter grid, with 0 where a CM parameter set fails the
+gate: an array of size `length.(post.cm_sample.axes)`, laid out as in [`acceptedGrid`](@ref).
 
-# Example
-```julia
-post = buildPosterior(sm, data, uq_results, cm_params)   # cm_params a regular grid
-scoreGrid(post)   # Float64 array of size length.(cm_sample.axes)
+Defined when `post.cm_sample` is a `GridCMSample`; any other layout throws an error.
+
+# Examples
+`post` is the posterior built in the [`buildPosterior`](@ref) example.
+
+```jldoctest; setup = :(using SmoreFit; include(joinpath(pkgdir(SmoreFit), "docs", "doctest_setup.jl")))
+julia> S = scoreGrid(post);
+
+julia> size(S)
+(3, 3)
+
+julia> S[2, 2] == post.scores[5]   # division = 0.6, death = 0.1
+true
+
+julia> findall(S .> 0)
+3-element Vector{CartesianIndex{2}}:
+ CartesianIndex(1, 1)
+ CartesianIndex(2, 2)
+ CartesianIndex(3, 3)
 ```
 """
 scoreGrid(r::CMPosteriorResult) = reshapeToGrid(r.cm_sample, _gatedScores(r))
