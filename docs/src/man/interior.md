@@ -62,15 +62,17 @@ inPosterior(final, queries; min_score = 0.3)
 
 ## When they are available
 
-| Requirement | Otherwise |
-|---|---|
-| the CM parameter sets are a `GridCMSample` | `ArgumentError` |
-| the bridge is `:box_overlap` or `:data_trace_in_box` | `ArgumentError` for `:symmetric_trace` |
-| the point lies within the range of the grid in every CM parameter | `BoundsError` |
-| the gate's type has a `SmoreFit.gateInterior` method (both built-in gates do) | `ArgumentError` |
+| Part of a query | Today | Planned |
+|---|---|---|
+| CM parameter sets | A regular grid, a `GridCMSample`. For any other layout the query throws an `ArgumentError` | Sets that are not a regular grid |
+| Bridge | `:box_overlap` and `:data_trace_in_box`. Under `:symmetric_trace` the query throws an `ArgumentError` | `:symmetric_trace` |
+| Interpolation of CI bounds | Linear, `LinearCIInterp()`, the default of the `interp` keyword of [`buildPosterior`](@ref). On a grid, any other interpolator makes `buildPosterior` throw an `ErrorException` | Other methods, radial basis functions (`RBFCIInterp`) among them |
+| Query point | Within the range of the grid in every CM parameter. A point outside throws a `BoundsError` | Extrapolation beyond the grid is not planned |
+
+Both built-in gates work with interior queries. A gate of your own needs a `SmoreFit.gateInterior` method; without one the query throws an `ArgumentError` (see [A custom gate](../extend/custom_gate.md)).
 
 !!! tierfull
-    `:symmetric_trace` needs the trace of the CM parameter set as well as its box, and a trace cannot be interpolated the way a box can. A set of CM parameter sets that is not a regular grid has no interpolant: SmoreBase.jl implements CI-bound interpolation for a grid (`LinearCIInterp()`, the default of the `interp` keyword of [`buildPosterior`](@ref)) and not yet for scattered points. Points outside the grid are not extrapolated.
+    Interior queries interpolate the boxes of the CM parameter sets, that is their CI bounds, across the grid. `:symmetric_trace` also uses the trace of each CM parameter set, which is not interpolated. For CM parameter sets that are not a grid, `buildPosterior` builds the posterior, with its scores, [`posteriorSamples`](@ref) and [`posteriorWeights`](@ref), and stores `post.get_bounds = nothing`; interior queries need a grid, as do [`acceptedGrid`](@ref) and [`scoreGrid`](@ref).
 
 ```@example interior
 scattered = buildPosterior(sm, data, uq_results, ScatteredCMSample(cm_sample.params))
@@ -106,7 +108,7 @@ end
 !!! tierfull
     Linear interpolation of the bounds is reliable when the boxes of neighboring CM parameter sets overlap each other in SM-parameter space, that is, when a CI bound moves by only a fraction of the CI's own width from one CM parameter set to the next. Three things make that movement large compared with the width: SM parameters that depend steeply on the CM parameters, tight CIs, and coarse spacing of the CM parameter sets. The interpolation cannot tell them apart, and in each case the interpolated box can miss the data's box, so that an interior query returns 0 close to a CM parameter set that is accepted. The spacing is the one of the three a user controls: add CM parameter sets where the bounds change fast.
 
-    SmoreFit.jl has no diagnostic for this yet. A direct check is to leave CM parameter sets out, build the posterior on the rest, and compare the interior scores at the left-out CM parameter sets with the scores they get when included. The example keeps every second division rate and every second death rate.
+    To check a grid, leave CM parameter sets out, build the posterior on the rest, and compare the interior scores at the left-out CM parameter sets with the scores they get when included; a diagnostic that says where more CM parameter sets are needed is planned. The example keeps every second division rate and every second death rate.
 
 ```@example interior
 keep   = [d in (0.4, 0.5, 0.6, 0.7, 0.8) && δ in (0.0, 0.1, 0.2, 0.3) for (d, δ) in eachrow(cm_sample.params)]

@@ -5,8 +5,8 @@ The posterior on CM parameters returned by [`buildPosterior`](@ref): for every C
 set, its consistency score with the data, whether it passes the gate, and whether it is
 accepted, together with everything that produced those three.
 
-Build one with [`buildPosterior`](@ref). The type has no compact display: showing one prints
-every field, all profiles included, so end a REPL line that returns one with `;`.
+Build one with [`buildPosterior`](@ref). Displaying one prints every field, all profiles
+included, so end a REPL line that returns one with `;`.
 
 # Fields
 One entry per CM parameter set, in the row order of `cm_sample.params`:
