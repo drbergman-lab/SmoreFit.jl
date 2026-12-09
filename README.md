@@ -104,6 +104,6 @@ Every exported name is documented in the [API reference](https://drbergman-lab.g
 
 ## Roadmap
 
-- [ ] Interior queries for CM parameter sets that are not a regular grid, and for `:symmetric_trace`.
+- [ ] Interior queries for CM parameter sets that are not a regular grid.
 - [ ] A diagnostic that says where more CM parameter sets are needed for interior queries.
 - [ ] The other items under "Future directions" in [PRD.md](PRD.md).

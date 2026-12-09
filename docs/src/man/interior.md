@@ -65,7 +65,7 @@ inPosterior(final, queries; min_score = 0.3)
 | Part of a query | Today | Planned |
 |---|---|---|
 | CM parameter sets | A regular grid, a `GridCMSample`. For any other layout the query throws an `ArgumentError` | Sets that are not a regular grid |
-| Bridge | `:box_overlap` and `:data_trace_in_box`. Under `:symmetric_trace` the query throws an `ArgumentError` | `:symmetric_trace` |
+| Bridge | `:box_overlap` and `:data_trace_in_box`. Under `:symmetric_trace` the query throws an `ArgumentError` | Not planned for `:symmetric_trace` |
 | Interpolation of CI bounds | Linear, `LinearCIInterp()`, the default of the `interp` keyword of [`buildPosterior`](@ref). On a grid, any other interpolator makes `buildPosterior` throw an `ErrorException` | Other methods, radial basis functions (`RBFCIInterp`) among them |
 | Query point | Within the range of the grid in every CM parameter. A point outside throws a `BoundsError` | Extrapolation beyond the grid is not planned |
 

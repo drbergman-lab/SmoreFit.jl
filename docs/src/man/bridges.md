@@ -43,7 +43,7 @@ i = findfirst(==([0.6, 0.1]), eachrow(cm_sample.params))   # the CM parameter se
 |---|---|---|
 | `:box_overlap` (default) | overlap of its box with the data's box, scored as `box_score` says | yes |
 | `:data_trace_in_box` | fraction of the data's trace points that lie inside its box | yes |
-| `:symmetric_trace` | the larger of two fractions: the data's trace points inside its box, and its trace points inside the data's box | planned |
+| `:symmetric_trace` | the larger of two fractions: the data's trace points inside its box, and its trace points inside the data's box | no |
 
 !!! tierbrief
     All three give 0 when the two regions are disjoint and a number up to 1 otherwise. In the grids below, rows are division rates and columns are death rates.
@@ -53,7 +53,7 @@ i = findfirst(==([0.6, 0.1]), eachrow(cm_sample.params))   # the CM parameter se
 
     `:data_trace_in_box` scores 1 for any CM parameter set whose box contains the whole of the data's trace, however large that box is. In this example that happens at the three CM parameter sets where `division − death` is 0.2: growth is so slow there that the CM output hardly limits the SM parameters, the CI of `K` is open on both sides, and the box spans the whole prior range of `K`. The default `:box_overlap` with `box_score = :jaccard` scores the same CM parameter sets close to 0, and the [identifiability gate](gate.md) removes them whatever the bridge.
 
-    [Interior queries](interior.md) interpolate the box of a CM parameter set between CM parameter sets, so they are available for the two bridges that use nothing else from the CM side. Under `:symmetric_trace` an interior query throws an `ArgumentError`; interior queries for it are planned.
+    [Interior queries](interior.md) interpolate the box of a CM parameter set between CM parameter sets, so they are available for the two bridges that use nothing else from the CM side. Under `:symmetric_trace` an interior query throws an `ArgumentError`.
 
 ```@example bridges
 trace = buildPosterior(sm, data, uq_results, cm_sample; bridge = :data_trace_in_box)
