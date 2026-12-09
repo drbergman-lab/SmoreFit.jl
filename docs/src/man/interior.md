@@ -101,10 +101,10 @@ end
 ## CM sampling density
 
 !!! tierbrief
-    An interior score is only as good as the interpolation of the CI bounds between neighbouring CM parameter sets. Where it is poor, the remedy is more CM parameter sets.
+    An interior score is only as good as the interpolation of the CI bounds between neighboring CM parameter sets. Where it is poor, the remedy is more CM parameter sets.
 
 !!! tierfull
-    Linear interpolation of the bounds is reliable when the boxes of neighbouring CM parameter sets overlap each other in SM-parameter space, that is, when a CI bound moves by only a fraction of the CI's own width from one CM parameter set to the next. Three things make that movement large compared with the width: SM parameters that depend steeply on the CM parameters, tight CIs, and coarse spacing of the CM parameter sets. The interpolation cannot tell them apart, and in each case the interpolated box can miss the data's box, so that an interior query returns 0 close to a CM parameter set that is accepted. The spacing is the one of the three a user controls: add CM parameter sets where the bounds change fast.
+    Linear interpolation of the bounds is reliable when the boxes of neighboring CM parameter sets overlap each other in SM-parameter space, that is, when a CI bound moves by only a fraction of the CI's own width from one CM parameter set to the next. Three things make that movement large compared with the width: SM parameters that depend steeply on the CM parameters, tight CIs, and coarse spacing of the CM parameter sets. The interpolation cannot tell them apart, and in each case the interpolated box can miss the data's box, so that an interior query returns 0 close to a CM parameter set that is accepted. The spacing is the one of the three a user controls: add CM parameter sets where the bounds change fast.
 
     SmoreFit.jl has no diagnostic for this yet. A direct check is to leave CM parameter sets out, build the posterior on the rest, and compare the interior scores at the left-out CM parameter sets with the scores they get when included. The example keeps every second division rate and every second death rate.
 

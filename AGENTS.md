@@ -5,7 +5,7 @@ Notes for agents and people changing this repository: the working rules, what is
 ## Read first
 
 - [README.md](README.md): project overview and **Roadmap** (what remains).
-- [PRD.md](PRD.md): behavioural specification for every feature — acceptance criteria and edge cases.
+- [PRD.md](PRD.md): behavioral specification for every feature — acceptance criteria and edge cases.
 
 Start any feature session by reading the relevant PRD entry and the Roadmap section of `README.md`.
 
