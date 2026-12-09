@@ -78,7 +78,7 @@ w = posteriorWeights(final)
     [`acceptedGrid`](@ref) and [`scoreGrid`](@ref) arrange the values on the grid of CM parameter sets: entry `[i, j]` belongs to the `i`-th value of the first CM parameter and the `j`-th value of the second.
 
 !!! tierfull
-    Both work on a `GridCMSample`, whose values along each dimension are `post.cm_sample.axes`; for any other layout they throw an `ErrorException`, and `post.scores` and `post.accepted` hold the same values in row order. `scoreGrid` has 0 where a CM parameter set fails the gate, so it differs from `post.scores` there.
+    Both work on a `GridCMSample`, whose values along each dimension are `post.cm_sample.axes`. For any other layout they throw an `ErrorException`; `post.accepted` holds the same values as `acceptedGrid` in the row order of `post.cm_sample.params`. `scoreGrid` has 0 where a CM parameter set fails the gate, so it differs from `post.scores` there.
 
 ```@example results
 final.cm_sample.axes
