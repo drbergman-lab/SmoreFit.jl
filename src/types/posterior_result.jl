@@ -5,8 +5,8 @@ The posterior on CM parameters returned by [`buildPosterior`](@ref): for every C
 set, its consistency score with the data, whether it passes the gate, and whether it is
 accepted, together with everything that produced those three.
 
-Build one with [`buildPosterior`](@ref). The type has no compact display: showing one prints
-every field, all profiles included, so end a REPL line that returns one with `;`.
+Build one with [`buildPosterior`](@ref). Displaying one prints every field, all profiles
+included, so end a REPL line that returns one with `;`.
 
 # Fields
 One entry per CM parameter set, in the row order of `cm_sample.params`:
@@ -80,12 +80,15 @@ julia> (post.bridge, post.box_score, post.min_score)
 (:box_overlap, :jaccard, 0.0)
 ```
 
-!!! tierdev
-    `get_bounds` can be rebuilt from stored fields:
-    `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`.
-    The data-side box and trace that the bridges compare against are not stored; they are
-    `SmoreFit._profileBox(post.data_profiles)` and `SmoreFit._profileTrace(post.data_profiles)`.
-    All three are internal functions.
+# Extended help
+
+## Developer notes
+
+For anyone working on SmoreFit.jl: `get_bounds` can be rebuilt from stored fields:
+`SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`.
+The data-side box and trace that the bridges compare against are not stored; they are
+`SmoreFit._profileBox(post.data_profiles)` and `SmoreFit._profileTrace(post.data_profiles)`.
+All three are internal functions.
 """
 struct CMPosteriorResult{I<:AbstractCIInterpolator,G<:AbstractGate}
     cm_sample      :: AbstractCMSample

@@ -132,10 +132,13 @@ julia> count(gated.gate_pass)      # CM parameter sets that pass the gate, out o
 8
 ```
 
-!!! tierdev
-    Of the named tuple a gate's `SmoreFit.gateScores` method returns, `buildPosterior` reads
-    only `pass`, and throws a `DimensionMismatch` if it does not have one entry per CM
-    parameter set. `post.scores` is always the bridge's score.
+# Extended help
+
+## Developer notes
+
+For anyone adding a gate type: of the named tuple a gate's `SmoreFit.gateScores` method
+returns, `buildPosterior` reads only `pass`, and throws a `DimensionMismatch` if it does not
+have one entry per CM parameter set. `post.scores` is always the bridge's score.
 """
 function buildPosterior(
     problem::SMFitProblem,

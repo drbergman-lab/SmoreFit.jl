@@ -69,7 +69,7 @@ acceptedGrid(bounded)
 ## Interior queries
 
 !!! tierbrief
-    Without a `gateInterior` method, interior queries on a posterior with the new gate throw an `ArgumentError`. The method gates the score of one interior point from its interpolated box.
+    A `gateInterior` method gates the score of one interior point from its interpolated box. Without one, interior queries on a posterior with the new gate throw an `ArgumentError`.
 
 !!! tierfull
     At an interior point there are no profiles, only the interpolated CI bounds `lb` and `ub`. The built-in identifiability gate treats a bound at the edge of the profile range as an open side, and the example does the same: the point passes when every bound lies strictly inside the profile range. The profile range is the SM prior range, or the range given as `ProfileLikelihood(bounds = ...)` when the profiles were run with one; both are on the stored profile results.

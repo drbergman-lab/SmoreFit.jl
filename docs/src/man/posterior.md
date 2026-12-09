@@ -18,7 +18,7 @@ Score every complex model (CM) parameter set against data, and keep the ones tha
 | `cm_sample` | `AbstractCMSample`, or a matrix | the CM parameter sets; row `i` belongs to `uq_results[i]` |
 
 !!! tierfull
-    The pairing of profiles and CM parameter sets is by position only: `uq_results[i]` must be the profile of the CM output at row `i` of `cm_sample.params`. Nothing in a profile result records which CM parameter set it came from, so keeping the two in the same order is up to the caller.
+    The pairing of profiles and CM parameter sets is by position: `uq_results[i]` must be the profile of the CM output at row `i` of `cm_sample.params`. Keep the two in the same order; a profile result does not record which CM parameter set it came from.
 
 ## The SM
 
@@ -140,7 +140,7 @@ post_matrix.cm_sample isa GridCMSample
 | `interp` | `LinearCIInterp()` | how CI bounds are interpolated between CM parameter sets ([Interior queries](interior.md)) |
 
 !!! tierfull
-    **The data-side profile does not copy the CM side's settings.** `profile_options` defaults to `ProfileLikelihood()`: 50 points per SM parameter, a 95% confidence level, and the SM prior range as the profile range. If `uq_results` was computed with another `confidence_level` or with `bounds`, pass the same values here, so that both regions are built the same way. The number of points changes where a CI end is found between profile points, so it changes the scores as well.
+    **The data-side profile takes its settings from `profile_options`,** not from `uq_results`. `profile_options` defaults to `ProfileLikelihood()`: 50 points per SM parameter, a 95% confidence level, and the SM prior range as the profile range. If `uq_results` was computed with another `confidence_level` or with `bounds`, pass the same values here, so that both regions are built the same way. The number of points changes where a CI end is found between profile points, so it changes the scores as well.
 
     **Acceptance.** A CM parameter set is accepted when it passes the gate and its score is greater than `min_score`. With the default `0.0`, any overlap at all is enough.
 
