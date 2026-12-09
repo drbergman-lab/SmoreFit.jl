@@ -80,12 +80,15 @@ julia> (post.bridge, post.box_score, post.min_score)
 (:box_overlap, :jaccard, 0.0)
 ```
 
-!!! tierdev
-    `get_bounds` can be rebuilt from stored fields:
-    `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`.
-    The data-side box and trace that the bridges compare against are not stored; they are
-    `SmoreFit._profileBox(post.data_profiles)` and `SmoreFit._profileTrace(post.data_profiles)`.
-    All three are internal functions.
+# Extended help
+
+## Developer notes
+
+For anyone working on SmoreFit.jl: `get_bounds` can be rebuilt from stored fields:
+`SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`.
+The data-side box and trace that the bridges compare against are not stored; they are
+`SmoreFit._profileBox(post.data_profiles)` and `SmoreFit._profileTrace(post.data_profiles)`.
+All three are internal functions.
 """
 struct CMPosteriorResult{I<:AbstractCIInterpolator,G<:AbstractGate}
     cm_sample      :: AbstractCMSample
