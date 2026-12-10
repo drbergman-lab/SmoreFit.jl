@@ -1,5 +1,8 @@
 # https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
 version: 2
+# Julia dependencies are left to CompatHelper (.github/workflows/CompatHelper.yml).
+# Dependabot does not read custom registries, and several dependencies are
+# registered only in BergmanLabRegistry. Revisit once Dependabot supports them.
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -8,17 +11,5 @@ updates:
     # To group all GitHub Actions updates into a single PR, uncomment the following:
     # groups:
     #   github-actions:
-    #     patterns:
-    #       - "*"
-  - package-ecosystem: "julia"
-    directories:
-      - "/"
-      - "/docs"
-      - "/test"
-    schedule:
-      interval: "weekly"
-    # To group all Julia dependency updates into a single PR, uncomment the following:
-    # groups:
-    #   julia-dependencies:
     #     patterns:
     #       - "*"
