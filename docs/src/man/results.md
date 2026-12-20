@@ -122,4 +122,4 @@ size(final.lb_table), final.get_bounds
 ```
 
 !!! tierdev
-    `CMPosteriorResult{I,G}` has the interpolator type and the gate type as parameters. `get_bounds` can be rebuilt from stored fields with the internal `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`. The data-side box and trace are not stored; the internal `SmoreFit._profileBox(post.data_profiles)` and `SmoreFit._profileTrace(post.data_profiles)` recompute them. The struct has no custom `show` method, so displaying a result prints every field.
+    `CMPosteriorResult{I,G}` has the interpolator type and the gate type as parameters. `get_bounds` can be rebuilt from stored fields with the internal `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`. The data-side box and trace are not stored; `ciBox(post.data_profiles)` from SmoreBase.jl and the internal `SmoreFit._profileTrace(post.data_profiles)` recompute them. The struct has no custom `show` method, so displaying a result prints every field.

@@ -100,7 +100,7 @@ The SM fitting step (SmoreBase) produces SM parameters and their uncertainty for
     `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`
     rebuilds it from the stored fields alone.
   - The data-side box and trace the bridges compared against are deliberately not stored or
-    exposed as public API; they remain reachable as `SmoreFit._profileBox(post.data_profiles)`
+    exposed as public API; they remain reachable as `ciBox(post.data_profiles)` (SmoreBase.jl)
     and `SmoreFit._profileTrace(post.data_profiles)`.
   Accessors: `posteriorSamples` (hard accept/reject set) and
   `posteriorWeights` (normalized scores, a graded posterior), `acceptedGrid`, `scoreGrid` — which

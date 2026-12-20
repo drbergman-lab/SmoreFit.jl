@@ -190,7 +190,7 @@ function buildPosterior(
     lb_table  = Matrix{Float64}(undef, n_ps, n_sm)
     ub_table  = Matrix{Float64}(undef, n_ps, n_sm)
     for (i, uq) in enumerate(uq_results)
-        lo, hi = _profileBox(uq)
+        lo, hi = ciBox(uq)
         lb_table[i, :] = lo
         ub_table[i, :] = hi
     end

@@ -360,8 +360,8 @@ SmoreFit.gateScores(::_KeepFirstGate, scores, uq_results, data_profiles) =
         uq_wide[3] = _profileAt(3.0; σ = 5noise)
         wide_dn = buildPosterior(sm, data, uq_wide, cm_params; box_score = :data_normalized)
         wide_j  = buildPosterior(sm, data, uq_wide, cm_params; box_score = :jaccard)
-        cm_lo, cm_hi = SmoreFit._profileBox(uq_wide[3])
-        d_lo,  d_hi  = SmoreFit._profileBox(wide_j.data_profiles)
+        cm_lo, cm_hi = ciBox(uq_wide[3])
+        d_lo,  d_hi  = ciBox(wide_j.data_profiles)
         @test all(cm_lo .<= d_lo) && all(d_hi .<= cm_hi)   # confirm the setup: containment
         @test wide_dn.scores[3] ≈ 1.0
         @test wide_j.scores[3]  ≈ prod(d_hi .- d_lo) / prod(cm_hi .- cm_lo)

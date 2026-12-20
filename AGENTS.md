@@ -157,7 +157,7 @@ docs/src/assets/          tiers.css, tiers.js: written by tierAssets on every bu
 - `post.accepted == post.gate_pass .& (post.scores .> post.min_score)`.
 - `post.scores` holds the bridge's scores and is never zeroed. Gated scores come from `_gatedScores` (`src/types/posterior_result.jl`); use it for anything that needs one gated score per CM parameter set.
 - An interior query at a CM parameter set reproduces its stored (gated) score. Interior queries therefore read the bridge, box score and gate from `post`. A new setting that affects scores must be stored on `CMPosteriorResult` and read from there.
-- `_profileBox` stores an open CI side at the edge of the profile range, and `gateInterior(::IdentifiabilityMatchGate, ...)` detects open sides at interior points by comparing with `_profileRange`. The two must agree.
+- `SmoreBase.ciBox` stores an open CI side at the edge of the profile range, and `gateInterior(::IdentifiabilityMatchGate, ...)` detects open sides at interior points by comparing with `_profileRange`. The two must agree.
 - `buildPosterior` constructs `CMPosteriorResult` positionally. Changing the fields changes that call and breaks results saved by earlier versions.
 
 ## Documentation rules
