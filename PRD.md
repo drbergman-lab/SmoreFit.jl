@@ -94,7 +94,7 @@ The SM fitting step (SmoreBase) produces SM parameters and their uncertainty for
   - Profile settings for both sides come from SmoreBase's `ProfileLikelihoodResult.method`:
     `post.data_profiles.method` is the `profile_options` used here, and
     each `post.uq_results[i].method` is the CM-side setting it was computed with. No separate posterior field duplicates them.
-  - `p0` is `post.data_profiles.fit_result.initial_parameters`.
+  - `p0` is `post.data_profiles.initial_parameters`.
   - `interp::AbstractCIInterpolator` — stored for every layout. `get_bounds` is SmoreBase's named
     callable `CIBoundsInterpolant`, and
     `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`

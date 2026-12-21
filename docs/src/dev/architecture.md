@@ -27,7 +27,7 @@ Exported names have no underscore prefix; internal helpers are `_camelCase`. `ga
 `buildPosterior(sm, data, uq_results, cm_params)` with a matrix of CM parameter sets:
 
 1. `src/posterior.jl`, matrix method: wraps the matrix with SmoreBase.jl's `CMSample(cm_params; names = cm_names)` and calls the `cm_sample` method.
-2. `(sm, data, ...)` method: builds `SMFitProblem(sm, data, uq_results[1].fit_result.prior; loss)` and calls the `problem` method.
+2. `(sm, data, ...)` method: builds `SMFitProblem(sm, data, uq_results[1].prior; loss)` and calls the `problem` method.
 3. `problem` method, validation: one CM parameter set in `problem.data`; `length(uq_results)` equals the number of rows of `cm_sample.params`; `cm_names` has one name per CM parameter; `bridge`, `box_score` and a symbol `min_score` are known values.
 4. Data side: `p0` defaults to `_meanCmParamSetMLE(uq_results)`; `_profileAgainstData` (`src/data_profiles.jl`) calls `fitSurrogate(problem, p0)` and then `quantifyUncertainty(profile_options, problem, fit, 1)`.
 5. Scores: `_consistency(uq, data_plr, bridge, box_score)` for each CM parameter set (`src/bridge.jl`). The box bridges go through `_consistencyBox`; `:symmetric_trace` is computed in `_consistency` itself.
@@ -45,7 +45,7 @@ An interior query, `posteriorScore(post, θ_cm)` (`src/interior.jl`): `_requireI
 |---|---|
 | public functions | `fitSurrogate`, `quantifyUncertainty`, `CMSample`, `reshapeToGrid`, `n_cm_param_sets` |
 | public types | `SMFitProblem`, `ProfileLikelihood`, `ProfileLikelihoodResult`, `AbstractSurrogateModel`, `AbstractCMData`, `AbstractLoss`, `GaussianNLL`, `ParameterPrior`, `AbstractCMSample`, `GridCMSample`, `AbstractCIInterpolator`, `LinearCIInterp` |
-| fields read | of `ProfileLikelihoodResult`: `profiles`, `fit_result.prior`, `method.bounds`; of `ProfileCurve`: `profile_values`, `log_likelihoods`, `optimal_parameters`, `ci_lower`, `ci_upper`, `threshold`; of a CM sample: `params`, `names`, and `axes` through `reshapeToGrid` |
+| fields read | of `ProfileLikelihoodResult`: `profiles`, `prior`, `method.bounds`; of `ProfileCurve`: `profile_values`, `log_likelihoods`, `optimal_parameters`, `ci_lower`, `ci_upper`, `threshold`; of a CM sample: `params`, `names`, and `axes` through `reshapeToGrid` |
 | internal functions | `SmoreBase._buildBoundsInterpolant`, `SmoreBase._lowerBounds`, `SmoreBase._upperBounds` |
 
 The three internal functions are not part of SmoreBase.jl's exported interface, so a SmoreBase.jl release can change them. `Project.toml` allows SmoreBase.jl from 0.5.2 up to, not including, 0.6.

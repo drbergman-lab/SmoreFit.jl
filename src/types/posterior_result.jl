@@ -41,7 +41,7 @@ The data side:
   fitted to and profiled against; for the `(sm, data, ...)` methods, the problem they build.
 - `data_profiles::ProfileLikelihoodResult`: the SM profiled against the data.
   `data_profiles.method` holds the settings (`buildPosterior`'s `profile_options`), and
-  `data_profiles.fit_result.initial_parameters` the starting values of the data fit (`p0`).
+  `data_profiles.initial_parameters` the starting values of the data fit (`p0`).
 
 For interior queries:
 - `lb_table`, `ub_table`: `Matrix{Float64}`, `[n_cm_param_sets × n_sm_params]`, the lower and

@@ -248,7 +248,7 @@ end
 # An open CI bound is stored at the edge of the profile range (`SmoreBase.ciBox`), so that edge is
 # what tells an open side from a bounded one.
 function _profileRange(uq::ProfileLikelihoodResult)
-    range = uq.method.bounds === nothing ? uq.fit_result.prior : uq.method.bounds
+    range = uq.method.bounds === nothing ? uq.prior : uq.method.bounds
     return SmoreBase._lowerBounds(range), SmoreBase._upperBounds(range)
 end
 
