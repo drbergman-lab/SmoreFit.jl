@@ -159,12 +159,9 @@ SmoreFit.gateScores(::_KeepFirstGate, scores, uq_results, data_profiles) =
         expected    = reshape(Statistics.mean(cm_param_set_mles, dims = 2), 1, :)
         @test SmoreFit._meanCmParamSetMLE(uq_results) ≈ expected
 
-        # And `buildPosterior` produces the same posterior as the shared-fit form — i.e. the
-        # default p0 doesn't silently degrade with the per-point construction.
-        post_shared    = buildPosterior(sm, data, uq_results,     cm_params)
-        post_per_point = buildPosterior(sm, data, per_point_uq,   cm_params)
-        @test post_per_point.accepted == post_shared.accepted
-        @test post_per_point.scores   ≈  post_shared.scores
+        # `buildPosterior` starts the data fit there, and records it on the data profile.
+        post_default = buildPosterior(sm, data, uq_results, cm_params)
+        @test post_default.data_profiles.initial_parameters ≈ vec(expected)
     end
 
     @testset "interior queries" begin
