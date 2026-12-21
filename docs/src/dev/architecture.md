@@ -9,7 +9,7 @@ Where each piece of SmoreFit.jl lives, how one [`buildPosterior`](@ref) call flo
 | `src/SmoreFit.jl` | the module: `using SmoreBase, Distributions, Statistics`, the `include`s in dependency order, and every `export` |
 | `src/types/gates.jl` | `AbstractGate`, `NullGate`, `IdentifiabilityMatchGate` (types and docstrings only) |
 | `src/types/posterior_result.jl` | `CMPosteriorResult{I,G}`; `_gatedScores`; `posteriorSamples`, `posteriorWeights`, `acceptedGrid`, `scoreGrid` |
-| `src/bridge.jl` | the regions and the scores: `_profileBox`, `_profileTrace`, `_fractionInBox`, `_boxOverlapScore`, `_boxJaccardScore`, `_validateBoxScore`, `_boxScore`, `_consistencyBox`, `_consistency` |
+| `src/bridge.jl` | the regions and the scores (the box is `SmoreBase.ciBox`): `_profileTrace`, `_fractionInBox`, `_boxOverlapScore`, `_boxJaccardScore`, `_validateBoxScore`, `_boxScore`, `_consistencyBox`, `_consistency` |
 | `src/data_profiles.jl` | the data side: `_profileAgainstData` (fit, then profile), `_cmParamSetMLE`, `_meanCmParamSetMLE` (the default `p0`) |
 | `src/posterior.jl` | `buildPosterior`: one method that does the work and three that convert their arguments and call it |
 | `src/interior.jl` | `_requireInteriorSupport`, `posteriorScore`, `inPosterior` |
@@ -27,13 +27,13 @@ Exported names have no underscore prefix; internal helpers are `_camelCase`. `ga
 `buildPosterior(sm, data, uq_results, cm_params)` with a matrix of CM parameter sets:
 
 1. `src/posterior.jl`, matrix method: wraps the matrix with SmoreBase.jl's `CMSample(cm_params; names = cm_names)` and calls the `cm_sample` method.
-2. `(sm, data, ...)` method: builds `SMFitProblem(sm, data, uq_results[1].fit_result.prior; loss)` and calls the `problem` method.
+2. `(sm, data, ...)` method: builds `SMFitProblem(sm, data, uq_results[1].prior; loss)` and calls the `problem` method.
 3. `problem` method, validation: one CM parameter set in `problem.data`; `length(uq_results)` equals the number of rows of `cm_sample.params`; `cm_names` has one name per CM parameter; `bridge`, `box_score` and a symbol `min_score` are known values.
 4. Data side: `p0` defaults to `_meanCmParamSetMLE(uq_results)`; `_profileAgainstData` (`src/data_profiles.jl`) calls `fitSurrogate(problem, p0)` and then `quantifyUncertainty(profile_options, problem, fit, 1)`.
 5. Scores: `_consistency(uq, data_plr, bridge, box_score)` for each CM parameter set (`src/bridge.jl`). The box bridges go through `_consistencyBox`; `:symmetric_trace` is computed in `_consistency` itself.
 6. Gate: `gateScores(gate, scores, uq_results, data_plr).pass` becomes `gate_pass` (`src/gate_elbow.jl`).
 7. Threshold: `min_score`, or `elbowThreshold(scores[gate_pass]).tau` for `:elbow`. Then `accepted = gate_pass .& (scores .> threshold)`.
-8. CI tables: `lb_table` and `ub_table` from `_profileBox` of each entry of `uq_results`.
+8. CI tables: `lb_table` and `ub_table` from `SmoreBase.ciBox` of each entry of `uq_results`.
 9. Interpolant: for a `GridCMSample`, `SmoreBase._buildBoundsInterpolant(cm_sample, lb_table, ub_table, interp)`; otherwise `nothing`.
 10. The `CMPosteriorResult` is constructed positionally from all of the above.
 
@@ -45,7 +45,7 @@ An interior query, `posteriorScore(post, θ_cm)` (`src/interior.jl`): `_requireI
 |---|---|
 | public functions | `fitSurrogate`, `quantifyUncertainty`, `CMSample`, `reshapeToGrid`, `n_cm_param_sets` |
 | public types | `SMFitProblem`, `ProfileLikelihood`, `ProfileLikelihoodResult`, `AbstractSurrogateModel`, `AbstractCMData`, `AbstractLoss`, `GaussianNLL`, `ParameterPrior`, `AbstractCMSample`, `GridCMSample`, `AbstractCIInterpolator`, `LinearCIInterp` |
-| fields read | of `ProfileLikelihoodResult`: `profiles`, `fit_result.prior`, `method.bounds`; of `ProfileCurve`: `profile_values`, `log_likelihoods`, `optimal_parameters`, `ci_lower`, `ci_upper`, `threshold`; of a CM sample: `params`, `names`, and `axes` through `reshapeToGrid` |
+| fields read | of `ProfileLikelihoodResult`: `profiles`, `prior`, `method.bounds`; of `ProfileCurve`: `profile_values`, `log_likelihoods`, `optimal_parameters`, `ci_lower`, `ci_upper`, `threshold`; of a CM sample: `params`, `names`, and `axes` through `reshapeToGrid` |
 | internal functions | `SmoreBase._buildBoundsInterpolant`, `SmoreBase._lowerBounds`, `SmoreBase._upperBounds` |
 
 The three internal functions are not part of SmoreBase.jl's exported interface, so a SmoreBase.jl release can change them. `Project.toml` allows SmoreBase.jl from 0.5.2 up to, not including, 0.6.
@@ -56,7 +56,7 @@ The three internal functions are not part of SmoreBase.jl's exported interface, 
 - **`accepted == gate_pass .& (scores .> min_score)`.** Stored, not recomputed, so anything that changes one of the three after construction has to change `accepted` as well.
 - **`scores` is never zeroed.** It holds the bridge's score, also for CM parameter sets that fail the gate. Every read that needs gated scores goes through `_gatedScores` (`src/types/posterior_result.jl`). Code that reads `post.scores` directly sees the scores before gating.
 - **An interior query at a CM parameter set reproduces its gated score** (`post.scores` where the gate passes, 0 where it fails; not `post.scores` itself). This holds because interior queries take the bridge, box score and gate from `post` (`_consistencyBox(lb, ub, post)`, `gateInterior(post.gate, ...)`). A new setting that affects scores has to be stored on the result and read from there. The test suite checks it for both box bridges, both box scores and the identifiability gate.
-- **An open CI side is stored at the edge of the profile range.** `_profileBox` writes it there; `gateInterior(::IdentifiabilityMatchGate, ...)` recognizes an open side at an interior point by comparing with `_profileRange`. Change one and the other breaks.
+- **An open CI side is stored at the edge of the profile range.** `SmoreBase.ciBox` writes it there; `gateInterior(::IdentifiabilityMatchGate, ...)` recognizes an open side at an interior point by comparing with `_profileRange`. Change one and the other breaks.
 - **Field order of `CMPosteriorResult`.** `buildPosterior` constructs it positionally. Adding, removing or reordering a field changes the constructor and breaks results saved from an earlier version.
 - **No local named like a SmoreBase.jl function.** A local variable shadows a function of the same name for the whole function body, not only after its assignment. `buildPosterior` calls `n_cm_param_sets(problem.data)` and keeps the count of CM parameter sets in `n_ps`; a local named `n_cm_param_sets` there would turn that call into an `UndefVarError`.
 

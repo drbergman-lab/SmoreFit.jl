@@ -41,7 +41,7 @@ The data side:
   fitted to and profiled against; for the `(sm, data, ...)` methods, the problem they build.
 - `data_profiles::ProfileLikelihoodResult`: the SM profiled against the data.
   `data_profiles.method` holds the settings (`buildPosterior`'s `profile_options`), and
-  `data_profiles.fit_result.initial_parameters` the starting values of the data fit (`p0`).
+  `data_profiles.initial_parameters` the starting values of the data fit (`p0`).
 
 For interior queries:
 - `lb_table`, `ub_table`: `Matrix{Float64}`, `[n_cm_param_sets × n_sm_params]`, the lower and
@@ -87,8 +87,8 @@ julia> (post.bridge, post.box_score, post.min_score)
 For anyone working on SmoreFit.jl: `get_bounds` can be rebuilt from stored fields:
 `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`.
 The data-side box and trace that the bridges compare against are not stored; they are
-`SmoreFit._profileBox(post.data_profiles)` and `SmoreFit._profileTrace(post.data_profiles)`.
-All three are internal functions.
+`ciBox(post.data_profiles)` (exported by SmoreBase.jl) and the internal
+`SmoreFit._profileTrace(post.data_profiles)`.
 """
 struct CMPosteriorResult{I<:AbstractCIInterpolator,G<:AbstractGate}
     cm_sample      :: AbstractCMSample

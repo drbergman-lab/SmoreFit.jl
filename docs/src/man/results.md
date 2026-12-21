@@ -100,7 +100,7 @@ scoreGrid(final)
 !!! tierfull
     - `post.bridge`, `post.box_score`, `post.gate`, `post.min_score` and `post.interp` are the keywords of `buildPosterior` as used. `post.min_score` holds the elbow threshold when `min_score = :elbow` was asked for.
     - `post.data_problem` is the `SMFitProblem` the SM was fitted to and profiled against on the data side, including the loss.
-    - `post.data_profiles` is the data's profile result. Its `method` field holds the data-side profile settings, and `post.data_profiles.fit_result.initial_parameters` the starting values of the data fit.
+    - `post.data_profiles` is the data's profile result. Its `method` field holds the data-side profile settings, and `post.data_profiles.initial_parameters` the starting values of the data fit.
     - `post.uq_results` holds the CM-side profile results that were passed in; each has its own `method`.
     - `post.lb_table` and `post.ub_table` hold the CI bounds of every CM parameter set, one row per CM parameter set and one column per SM parameter, with an open side at the edge of the profile range.
     - `post.get_bounds` interpolates those two tables to any point within the range of the CM grid; it is `nothing` when the CM parameter sets are not a grid. See [Interior queries](interior.md).
@@ -114,7 +114,7 @@ final.data_profiles.method
 ```
 
 ```@example results
-final.data_profiles.fit_result.initial_parameters      # starting values of the data fit: r, K
+final.data_profiles.initial_parameters      # starting values of the data fit: r, K
 ```
 
 ```@example results
@@ -122,4 +122,4 @@ size(final.lb_table), final.get_bounds
 ```
 
 !!! tierdev
-    `CMPosteriorResult{I,G}` has the interpolator type and the gate type as parameters. `get_bounds` can be rebuilt from stored fields with the internal `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`. The data-side box and trace are not stored; the internal `SmoreFit._profileBox(post.data_profiles)` and `SmoreFit._profileTrace(post.data_profiles)` recompute them. The struct has no custom `show` method, so displaying a result prints every field.
+    `CMPosteriorResult{I,G}` has the interpolator type and the gate type as parameters. `get_bounds` can be rebuilt from stored fields with the internal `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`. The data-side box and trace are not stored; `ciBox(post.data_profiles)` from SmoreBase.jl and the internal `SmoreFit._profileTrace(post.data_profiles)` recompute them. The struct has no custom `show` method, so displaying a result prints every field.

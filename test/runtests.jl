@@ -13,6 +13,11 @@ _logistic(t, p, _c) = reshape(
 # rearranged to [n_cm_param_sets × n_sm_params × 2] (the layout of `openSides`, per CM param_set).
 _sideArray(flags) = cat(flags[:, 1:2:end], flags[:, 2:2:end]; dims = 3)
 
+# `uq` with its profiles replaced by `pcs`.
+_withProfiles(uq, pcs) = ProfileLikelihoodResult{Float64}(
+    uq.cm_param_set_index, uq.parameters, uq.initial_parameters, uq.log_likelihood,
+    uq.converged, uq.prior, pcs, uq.times, uq.method)
+
 # A user-defined gate: only the first CM param_set keeps its score.
 struct _KeepFirstGate <: AbstractGate end
 SmoreFit.gateScores(::_KeepFirstGate, scores, uq_results, data_profiles) =
@@ -118,7 +123,7 @@ SmoreFit.gateScores(::_KeepFirstGate, scores, uq_results, data_profiles) =
     @testset "SMFitProblem dispatch" begin
         # If the user already has an SMFitProblem in hand, it should drive the call directly
         # and produce the same posterior as the (sm, data) form.
-        sm_prior = uq_results[1].fit_result.prior
+        sm_prior = uq_results[1].prior
         problem  = SMFitProblem(sm, data, sm_prior)
 
         post_sm      = buildPosterior(sm, data, uq_results, cm_params)
@@ -148,40 +153,15 @@ SmoreFit.gateScores(::_KeepFirstGate, scores, uq_results, data_profiles) =
     end
 
     @testset "default p0 = mean of per-cm_param_set MLEs" begin
-        # Regression: the default `p0` must be the CM param_sets' column-mean of *per-cm_param_set* MLEs,
-        # not whatever `uq_results[1].fit_result.parameters` happens to contain. To catch the
-        # failure mode where the default would silently collapse onto cm_param_set 1, we feed
-        # `buildPosterior` a `uq_results` constructed so that each entry's `fit_result` carries
-        # only its own row — and verify the data-fit init still averages across the CM param_sets.
-
-        per_point_uq = map(uq -> let
-            # Reduce fit_result.parameters to a single-row table containing only this cm_param_set's
-            # MLE — mimics the user who fit each cm_param_set independently.
-            mle = SmoreFit._cmParamSetMLE(uq)
-            fit = SMFitResult(
-                reshape(mle, 1, :),
-                [uq.fit_result.errors[1]],
-                reshape(mle, 1, :),
-                uq.fit_result.prior,
-                BitVector([true]),
-                Any[nothing],
-            )
-            ProfileLikelihoodResult{Float64}(uq.profiles, fit, uq.times, uq.method)
-        end, uq_results)
-
-        @test size(per_point_uq[1].fit_result.parameters, 1) == 1   # confirm the setup
-
-        # The default p0 from this per-cm_param_set `uq_results` must equal the CM param_sets' column-mean.
+        # The default `p0` is the column-mean of the CM parameter sets' MLEs, one per set, so it
+        # does not collapse onto cm_param_set 1.
         cm_param_set_mles = reduce(hcat, [SmoreFit._cmParamSetMLE(uq) for uq in uq_results])
         expected    = reshape(Statistics.mean(cm_param_set_mles, dims = 2), 1, :)
-        @test SmoreFit._meanCmParamSetMLE(per_point_uq) ≈ expected
+        @test SmoreFit._meanCmParamSetMLE(uq_results) ≈ expected
 
-        # And `buildPosterior` produces the same posterior as the shared-fit form — i.e. the
-        # default p0 doesn't silently degrade with the per-point construction.
-        post_shared    = buildPosterior(sm, data, uq_results,     cm_params)
-        post_per_point = buildPosterior(sm, data, per_point_uq,   cm_params)
-        @test post_per_point.accepted == post_shared.accepted
-        @test post_per_point.scores   ≈  post_shared.scores
+        # `buildPosterior` starts the data fit there, and records it on the data profile.
+        post_default = buildPosterior(sm, data, uq_results, cm_params)
+        @test post_default.data_profiles.initial_parameters ≈ vec(expected)
     end
 
     @testset "interior queries" begin
@@ -360,8 +340,8 @@ SmoreFit.gateScores(::_KeepFirstGate, scores, uq_results, data_profiles) =
         uq_wide[3] = _profileAt(3.0; σ = 5noise)
         wide_dn = buildPosterior(sm, data, uq_wide, cm_params; box_score = :data_normalized)
         wide_j  = buildPosterior(sm, data, uq_wide, cm_params; box_score = :jaccard)
-        cm_lo, cm_hi = SmoreFit._profileBox(uq_wide[3])
-        d_lo,  d_hi  = SmoreFit._profileBox(wide_j.data_profiles)
+        cm_lo, cm_hi = ciBox(uq_wide[3])
+        d_lo,  d_hi  = ciBox(wide_j.data_profiles)
         @test all(cm_lo .<= d_lo) && all(d_hi .<= cm_hi)   # confirm the setup: containment
         @test wide_dn.scores[3] ≈ 1.0
         @test wide_j.scores[3]  ≈ prod(d_hi .- d_lo) / prod(cm_hi .- cm_lo)
@@ -409,7 +389,7 @@ SmoreFit.gateScores(::_KeepFirstGate, scores, uq_results, data_profiles) =
                     pc.log_likelihoods, pc.optimal_parameters, pc.ci_lower, pc.ci_lower,
                     pc.threshold, pc.reference_ll)
             end
-            ProfileLikelihoodResult{Float64}(pcs, uq.fit_result, uq.times, uq.method)
+            _withProfiles(uq, pcs)
         end
         uq_zero    = copy(uq_results)
         uq_zero[2] = _collapseK(uq_results[2])
@@ -428,7 +408,7 @@ SmoreFit.gateScores(::_KeepFirstGate, scores, uq_results, data_profiles) =
                     pc.log_likelihoods, pc.optimal_parameters, pc.ci_lower, nothing,
                     pc.threshold, pc.reference_ll)
             end
-            ProfileLikelihoodResult{Float64}(pcs, uq.fit_result, uq.times, uq.method)
+            _withProfiles(uq, pcs)
         end
         uq_open = copy(uq_results)
         uq_open[2] = _openK(uq_results[2])

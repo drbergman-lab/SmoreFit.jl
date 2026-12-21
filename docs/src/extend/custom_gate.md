@@ -85,7 +85,7 @@ end
 ```@example customgate
 function SmoreFit.gateInterior(::BoundedGate, score, lb, ub, post)
     uq     = post.uq_results[1]
-    range  = uq.method.bounds === nothing ? uq.fit_result.prior : uq.method.bounds   # the profile range
+    range  = uq.method.bounds === nothing ? uq.prior : uq.method.bounds   # the profile range
     lo, hi = minimum.(range.distributions), maximum.(range.distributions)
     return all(lb .> lo) && all(ub .< hi) ? Float64(score) : 0.0
 end

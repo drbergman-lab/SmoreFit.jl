@@ -6,19 +6,9 @@
 # 1-D-per-parameter view, so we approximate each region either as a hyperrectangle ("box")
 # from the marginal χ²(1) CIs, or as the union of profile trace points within those CIs.
 
-# Hyperrectangle (per-parameter marginal CI) for a profile likelihood result.
-# A `nothing` CI bound (parameter unidentified on that side) falls back to the edge of
-# the profile's range — the SM prior range — rather than ±Inf, so the prior still bounds the region.
-function _profileBox(plr::ProfileLikelihoodResult)
-    k  = length(plr.profiles)
-    lo = Vector{Float64}(undef, k)
-    hi = Vector{Float64}(undef, k)
-    for (j, pc) in enumerate(plr.profiles)
-        lo[j] = pc.ci_lower === nothing ? first(pc.profile_values) : pc.ci_lower
-        hi[j] = pc.ci_upper === nothing ? last(pc.profile_values)  : pc.ci_upper
-    end
-    return lo, hi
-end
+# Hyperrectangle (per-parameter marginal CI) for a profile likelihood result: `SmoreBase.ciBox`.
+# A `nothing` CI bound (parameter unidentified on that side) falls back to the edge of the
+# profile's range — the SM prior range — rather than ±Inf, so the prior still bounds the region.
 
 # Union of SM-parameter vectors traced by every profile, restricted to the in-CI portion of
 # each path (log-likelihood at or above the profile threshold). Returns `[n_points × k]`.
@@ -126,7 +116,7 @@ function _consistencyBox(
     box_score::Symbol,
 )
     if bridge === :box_overlap
-        d_lo, d_hi = _profileBox(data_plr)
+        d_lo, d_hi = ciBox(data_plr)
         return _boxScore(cm_lo, cm_hi, d_lo, d_hi, box_score)
     elseif bridge === :data_trace_in_box
         return _fractionInBox(_profileTrace(data_plr), cm_lo, cm_hi)
@@ -148,9 +138,9 @@ function _consistency(
     bridge::Symbol,
     box_score::Symbol,
 )
-    cm_lo, cm_hi = _profileBox(cm_plr)
+    cm_lo, cm_hi = ciBox(cm_plr)
     if bridge === :symmetric_trace
-        d_lo, d_hi = _profileBox(data_plr)
+        d_lo, d_hi = ciBox(data_plr)
         return max(
             _fractionInBox(_profileTrace(data_plr), cm_lo, cm_hi),
             _fractionInBox(_profileTrace(cm_plr),   d_lo, d_hi),

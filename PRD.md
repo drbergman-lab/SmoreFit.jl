@@ -94,13 +94,13 @@ The SM fitting step (SmoreBase) produces SM parameters and their uncertainty for
   - Profile settings for both sides come from SmoreBase's `ProfileLikelihoodResult.method`:
     `post.data_profiles.method` is the `profile_options` used here, and
     each `post.uq_results[i].method` is the CM-side setting it was computed with. No separate posterior field duplicates them.
-  - `p0` is `post.data_profiles.fit_result.initial_parameters`.
+  - `p0` is `post.data_profiles.initial_parameters`.
   - `interp::AbstractCIInterpolator` — stored for every layout. `get_bounds` is SmoreBase's named
     callable `CIBoundsInterpolant`, and
     `SmoreBase._buildBoundsInterpolant(post.cm_sample, post.lb_table, post.ub_table, post.interp)`
     rebuilds it from the stored fields alone.
   - The data-side box and trace the bridges compared against are deliberately not stored or
-    exposed as public API; they remain reachable as `SmoreFit._profileBox(post.data_profiles)`
+    exposed as public API; they remain reachable as `ciBox(post.data_profiles)` (SmoreBase.jl)
     and `SmoreFit._profileTrace(post.data_profiles)`.
   Accessors: `posteriorSamples` (hard accept/reject set) and
   `posteriorWeights` (normalized scores, a graded posterior), `acceptedGrid`, `scoreGrid` — which

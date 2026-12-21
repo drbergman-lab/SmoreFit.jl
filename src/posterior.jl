@@ -25,7 +25,7 @@ Each CM parameter set then gets a score in `[0, 1]` from the `bridge`, a pass or
   `CMData`), holding exactly one CM parameter set: `n_cm_param_sets(data) == 1`.
 - `problem::SMFitProblem`: in place of `sm` and `data`, a problem that bundles the SM, the
   data, the SM prior and the loss. The `(sm, data, ...)` methods build
-  `SMFitProblem(sm, data, uq_results[1].fit_result.prior; loss = loss)` and call this form.
+  `SMFitProblem(sm, data, uq_results[1].prior; loss = loss)` and call this form.
 - `uq_results::Vector{<:ProfileLikelihoodResult}`: one result per CM parameter set.
 - `cm_sample::AbstractCMSample`: the CM parameter sets; row `i` of `cm_sample.params` belongs
   to `uq_results[i]`. A matrix `cm_params`, `[n_cm_param_sets × n_cm_params]`, is wrapped
@@ -190,7 +190,7 @@ function buildPosterior(
     lb_table  = Matrix{Float64}(undef, n_ps, n_sm)
     ub_table  = Matrix{Float64}(undef, n_ps, n_sm)
     for (i, uq) in enumerate(uq_results)
-        lo, hi = _profileBox(uq)
+        lo, hi = ciBox(uq)
         lb_table[i, :] = lo
         ub_table[i, :] = hi
     end
@@ -231,7 +231,7 @@ function buildPosterior(
     loss::AbstractLoss = GaussianNLL(),
     kwargs...,
 )
-    sm_prior = uq_results[1].fit_result.prior
+    sm_prior = uq_results[1].prior
     problem  = SMFitProblem(sm, data, sm_prior; loss = loss)
     return buildPosterior(problem, uq_results, cm_sample; kwargs...)
 end

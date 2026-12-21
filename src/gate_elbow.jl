@@ -245,10 +245,10 @@ end
 # - SmoreBase cannot build a profile over an unbounded prior (for example a Normal), so
 #   `ProfileLikelihood(bounds = ParameterPrior(lower, upper))` gives the profile a finite range.
 #   `bounds` can also be set to narrow a finite prior range. When it is set, it is the profile range.
-# An open CI bound is stored at the edge of the profile range (`_profileBox`), so that edge is
+# An open CI bound is stored at the edge of the profile range (`SmoreBase.ciBox`), so that edge is
 # what tells an open side from a bounded one.
 function _profileRange(uq::ProfileLikelihoodResult)
-    range = uq.method.bounds === nothing ? uq.fit_result.prior : uq.method.bounds
+    range = uq.method.bounds === nothing ? uq.prior : uq.method.bounds
     return SmoreBase._lowerBounds(range), SmoreBase._upperBounds(range)
 end
 
